@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<title>Gyro Hanging Bell – v1.0.0</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  html, body {
+    width: 100%; height: 100%; margin: 0; overflow: hidden;
+    background: #000; color: #fff;
+    font-family: system-ui, -apple-system, "Noto Sans Tamil", sans-serif;
+    touch-action: manipulation;
+  }
+  body {
+    display: grid; place-items: center;
+    background: radial-gradient(ellipse at 50% 42%, #111 0%, #050505 38%, #000 76%);
+  }
+  .scene {
+    position: relative; width: 100vw; height: 100dvh;
+    display: grid; place-items: center;
+    perspective: 900px; perspective-origin: 50% 42%;
+    overflow: hidden;
+  }
+  .glow {
+    position: absolute; width: min(78vw, 390px); aspect-ratio: 1;
+    border-radius: 50%; background: radial-gradient(circle, #d99a3320 0%, #9c64100b 42%, transparent 70%);
+    filter: blur(18px); transform: translateY(35px); pointer-events: none;
+  }
+  .hanger {
+    position: absolute; top: 0; left: 50%; width: 2px; height: 19vh;
+    transform: translateX(-50%);
+    background: linear-gradient(90deg, #252525, #777 48%, #171717);
+    box-shadow: 0 0 8px #ffffff20;
+  }
+  .pivot {
+    position: absolute; top: 18.7vh; left: 50%;
+    width: 1px; height: 1px;
+    transform-style: preserve-3d;
+    will-change: transform;
+  }
+  .assembly {
+    position: absolute; left: 0; top: 0;
+    width: 0; height: 0; transform-style: preserve-3d;
+    transform: translate3d(0,0,0);
+    will-change: transform;
+  }
+  .string {
+    position: absolute; left: -1px; top: 0; width: 2px; height: 145px;
+    transform-origin: top center;
+    background: linear-gradient(90deg, #393939, #c1a66f 50%, #29231a);
+    box-shadow: 0 0 5px #d5ad5b55;
+  }
+  .loop {
+    position: absolute; left: -10px; top: 136px; width: 20px; height: 25px;
+    border: 4px solid #a98542; border-bottom-width: 3px; border-radius: 50%;
+    transform: rotateX(18deg);
+    box-shadow: inset 0 0 5px #f6d48b66, 0 0 8px #b8893b44;
+  }
+  .bell {
+    position: absolute; left: -66px; top: 153px;
+    width: 132px; height: 130px;
+    transform-style: preserve-3d; transform-origin: 50% 0%;
+    filter: drop-shadow(0 18px 15px #000);
+    cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .crown {
+    position: absolute; left: 52px; top: -5px; width: 28px; height: 18px;
+    border-radius: 9px 9px 4px 4px;
+    background: linear-gradient(90deg,#503512,#e2bd70 28%,#8b6128 62%,#3c270f);
+    border: 1px solid #e5c78388; transform: translateZ(2px);
+  }
+  .bodybell {
+    position: absolute; left: 4px; top: 7px; width: 124px; height: 108px;
+    border-radius: 48% 48% 14% 14% / 26% 26% 16% 16%;
+    clip-path: polygon(34% 0,66% 0,72% 12%,78% 36%,88% 70%,100% 91%,100% 100%,0 100%,0 91%,12% 70%,22% 36%,28% 12%);
+    background:
+      linear-gradient(90deg,#3d260d 0%,#946a2d 12%,#f3d18a 28%,#9e702e 47%,#f8d98f 61%,#79501e 83%,#291907 100%);
+    box-shadow: inset 0 3px 7px #fff7c966, inset 0 -10px 12px #281503aa;
+    border-bottom: 5px solid #e6c477;
+  }
+  .bodybell::before {
+    content:""; position:absolute; inset: 8px 23px 15px;
+    border-left: 2px solid #fff4c455; border-right: 2px solid #2b180866;
+    border-radius: 50%;
+  }
+  .rim {
+    position:absolute; left: 1px; top: 99px; width:130px; height:18px;
+    border-radius: 50%;
+    background: linear-gradient(180deg,#f5d78d,#a7762c 48%,#38220b);
+    border: 1px solid #f5d99a; box-shadow: 0 3px 6px #000;
+    transform: translateZ(2px);
+  }
+  .clapper {
+    position:absolute; left: 61px; top: 110px; width: 10px; height: 24px;
+    border-radius: 5px; background: linear-gradient(90deg,#654318,#e5bd69,#57380f);
+    transform: translateZ(1px);
+  }
+  .clapper::after {
+    content:""; position:absolute; left:-4px; bottom:-5px; width:18px; height:12px;
+    border-radius:50%; background: radial-gradient(circle at 35% 25%,#ffe5a0,#a8752d 65%,#42270b);
+  }
+  .highlight {
+    position:absolute; left: 30px; top: 27px; width: 15px; height: 58px;
+    border-radius:50%; background:#fff2c6; opacity:.24; filter:blur(5px);
+    transform: rotate(12deg);
+  }
+  .instruction {
+    position:absolute; bottom: max(30px, env(safe-area-inset-bottom));
+    left: 0; width:100%; text-align:center; padding:0 22px;
+    color:#8d8d8d; font-size:12px; letter-spacing:.3px; line-height:1.7;
+  }
+  .status {
+    position:absolute; top:max(24px,env(safe-area-inset-top)); left:0; width:100%;
+    text-align:center; color:#a88951; font-size:11px; letter-spacing:2px;
+    text-transform:uppercase;
+  }
+  .enable {
+    position:absolute; z-index:5; top:calc(max(24px,env(safe-area-inset-top)) + 28px);
+    left:50%; transform:translateX(-50%);
+    padding:10px 17px; border:1px solid #9b773c; border-radius:30px;
+    background:#17120a; color:#e8c783; font-size:12px; white-space:nowrap;
+  }
+  .enable:active { background:#30220d; }
+  .hint { color:#555; font-size:10px; margin-top:5px; }
+  @keyframes jump {
+    0%,100% { transform: translateY(0) rotateZ(0); }
+    25% { transform: translateY(-42px) rotateZ(-9deg); }
+    55% { transform: translateY(0) rotateZ(7deg); }
+    75% { transform: translateY(-10px) rotateZ(-3deg); }
+  }
+  .bell.jump { animation: jump .72s cubic-bezier(.2,.8,.3,1); }
+  @media (prefers-reduced-motion: reduce) { .bell.jump { animation-duration:.25s; } }
+</style>
+</head>
+<body>
+<main class="scene" id="scene">
+  <div class="glow"></div>
+  <div class="hanger"></div>
+  <div class="pivot" id="pivot">
+    <div class="assembly" id="assembly">
+      <div class="string"></div>
+      <div class="loop"></div>
+      <div class="bell" id="bell" aria-label="தொங்கும் மணி">
+        <div class="crown"></div>
+        <div class="bodybell"><div class="highlight"></div></div>
+        <div class="rim"></div>
+        <div class="clapper"></div>
+      </div>
+    </div>
+  </div>
+  <div class="status" id="status">GYROSCOPE · 3D HANGING BELL</div>
+  <button class="enable" id="enable">Enable Motion Sensor</button>
+  <div class="instruction">
+    மொபைலை முன் / பின் / இடது / வலது சாய்த்து மணியைப் பாருங்கள்
+    <div class="hint">X · Y · Z — 3D Motion · மணியைத் தொட்டால் துள்ளும்</div>
+  </div>
+</main>
+<script>
+(() => {
+  const assembly = document.getElementById('assembly');
+  const bell = document.getElementById('bell');
+  const enableBtn = document.getElementById('enable');
+  const status = document.getElementById('status');
+
+  let target = { x: 0, y: 0, z: 0 };
+  let current = { x: 0, y: 0, z: 0 };
+  let zero = null;
+  let sensorActive = false;
+  let lastAlpha = null, yaw = 0;
+
+  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+  const smoothAngle = (a) => ((a + 540) % 360) - 180;
+
+  function handleOrientation(e) {
+    if (e.beta == null || e.gamma == null) return;
+    if (!zero) zero = { beta: e.beta, gamma: e.gamma, alpha: e.alpha || 0 };
+
+    // X = முன்/பின் சாய்வு, Y = இடது/வலது சாய்வு, Z = திசை திருப்பு
+    const dx = smoothAngle(e.beta - zero.beta);
+    const dy = smoothAngle(e.gamma - zero.gamma);
+
+    if (e.alpha != null) {
+      if (lastAlpha !== null) yaw += smoothAngle(e.alpha - lastAlpha);
+      lastAlpha = e.alpha;
+    }
+
+    target.x = clamp(dx * 0.9, -65, 65);
+    target.y = clamp(dy * 1.0, -70, 70);
+    target.z = clamp(yaw * 0.55, -55, 55);
+  }
+
+  async function enableMotion() {
+    try {
+      if (typeof DeviceOrientationEvent === 'undefined') {
+        status.textContent = 'MOTION SENSOR NOT AVAILABLE';
+        return;
+      }
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const permission = await DeviceOrientationEvent.requestPermission();
+        if (permission !== 'granted') {
+          status.textContent = 'SENSOR PERMISSION DENIED';
+          return;
+        }
+      }
+      window.addEventListener('deviceorientation', handleOrientation, true);
+      sensorActive = true;
+      enableBtn.hidden = true;
+      status.textContent = 'MOTION SENSOR ACTIVE · MOVE YOUR PHONE';
+    } catch (err) {
+      status.textContent = 'SENSOR PERMISSION ERROR · USE HTTPS';
+    }
+  }
+
+  enableBtn.addEventListener('click', enableMotion);
+
+  // Sensor values are gently interpolated to avoid jitter.
+  function animate() {
+    current.x += (target.x - current.x) * 0.12;
+    current.y += (target.y - current.y) * 0.12;
+    current.z += (target.z - current.z) * 0.10;
+
+    // Pendulum-like 3D tilt: all three axes affect the hanging assembly.
+    assembly.style.transform =
+      `rotateX(${current.x.toFixed(2)}deg) rotateY(${current.y.toFixed(2)}deg) rotateZ(${current.z.toFixed(2)}deg)`;
+    requestAnimationFrame(animate);
+  }
+  animate();
+
+  bell.addEventListener('pointerdown', () => {
+    bell.classList.remove('jump');
+    void bell.offsetWidth;
+    bell.classList.add('jump');
+    if (navigator.vibrate) navigator.vibrate(18);
+  });
+  bell.addEventListener('animationend', () => bell.classList.remove('jump'));
+
+  // Desktop testing fallback: drag horizontally/vertically to preview tilt.
+  let drag = null;
+  document.getElementById('scene').addEventListener('pointerdown', e => {
+    if (e.target === bell || e.target.closest('.bell') || e.target === enableBtn) return;
+    drag = { x:e.clientX, y:e.clientY, bx:target.x, by:target.y };
+  });
+  window.addEventListener('pointermove', e => {
+    if (!drag || sensorActive) return;
+    target.x = clamp(drag.bx + (e.clientY-drag.y)*0.55, -65, 65);
+    target.y = clamp(drag.by + (e.clientX-drag.x)*0.55, -70, 70);
+  });
+  window.addEventListener('pointerup', () => drag = null);
+})();
+</script>
+</body>
+</html>
