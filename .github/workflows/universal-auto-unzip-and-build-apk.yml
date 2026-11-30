@@ -1,0 +1,162 @@
+# Workflow Version: v2.0.0
+name: universal-auto-unzip-and-build-apk
+
+on:
+  push:
+    branches:
+      - main
+      - master
+    paths-ignore:
+      - 'README.md'
+      - '*.extracted'
+      - '*.rejected_*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: universal-unzip-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  unpack-and-build:
+    name: Universal Auto-Unzip & Build Signed APK (v2.0.0)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: 2. Unpack Root ZIP (Safe Merge & Flatten)
+        id: unpack
+        shell: bash
+        run: |
+          set -e
+          ZIP_NAME=$(find . -maxdepth 1 -iname "*.zip" -type f -printf "%f\n" | sort | head -n 1 || true)
+          if [ -z "$ZIP_NAME" ]; then
+            echo "No new root ZIP found; proceeding with existing repository files."
+            exit 0
+          fi
+
+          echo "Found ZIP: $ZIP_NAME"
+          if unzip -Z -1 "$ZIP_NAME" | grep -qE '(^|/)\.\.(/|$)|^/'; then
+            echo "Unsafe path (Zip Slip) detected! Rejecting."
+            mv "$ZIP_NAME" "${ZIP_NAME}.rejected_unsafe_path"
+            exit 1
+          fi
+
+          TEMP_DIR=".temp_extract_stage"
+          rm -rf "$TEMP_DIR"
+          mkdir -p "$TEMP_DIR"
+          unzip -q -o "$ZIP_NAME" -d "$TEMP_DIR"
+          find "$TEMP_DIR" -type l -delete
+          rm -rf "$TEMP_DIR/__MACOSX"
+
+          ITEMS_COUNT=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 | wc -l | tr -d '[:space:]')
+          FIRST_ITEM=$(find "$TEMP_DIR" -mindepth 1 -maxdepth 1 | head -n 1 || true)
+          SOURCE_DIR="$TEMP_DIR"
+          if [ "$ITEMS_COUNT" -eq 1 ] && [ -n "$FIRST_ITEM" ] && [ -d "$FIRST_ITEM" ]; then
+            echo "Flattening single parent folder: $(basename "$FIRST_ITEM")"
+            SOURCE_DIR="$FIRST_ITEM"
+          fi
+
+          # Preserve existing workflows to avoid GITHUB_TOKEN 403 push error
+          rm -rf "$SOURCE_DIR/.github/workflows"
+          mv "$ZIP_NAME" "${ZIP_NAME}.extracted"
+
+          shopt -s dotglob nullglob
+          for item in "$SOURCE_DIR"/*; do
+            item_name=$(basename "$item")
+            if [ "$item_name" = ".github" ] && [ -d "$item" ]; then
+              mkdir -p .github
+              cp -rf "$item"/* .github/ 2>/dev/null || true
+            else
+              rm -rf "./$item_name"
+              cp -rf "$item" ./
+            fi
+          done
+          shopt -u dotglob nullglob
+          rm -rf "$TEMP_DIR"
+
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if ! git diff --cached --quiet; then
+            git commit -m "Auto-unpacked $ZIP_NAME [skip ci]"
+            git pull --rebase origin "${{ github.ref_name }}" || true
+            git push origin "HEAD:${{ github.ref_name }}"
+          fi
+
+      - name: 3. Sync Web Assets & Detect Android Project
+        id: ver
+        shell: bash
+        run: |
+          GRADLE_FILE=$(ls app/build.gradle* 2>/dev/null | head -n 1 || true)
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "has_android=false" >> "$GITHUB_OUTPUT"
+            echo "Web-only repository detected; skipping Android APK build cleanly."
+            exit 0
+          fi
+          mkdir -p app/src/main/assets
+          [ -f index.html ] && cp -f index.html app/src/main/assets/index.html || true
+          VERSION=$(grep -E 'versionName' "$GRADLE_FILE" | head -n 1 | grep -oE '[0-9]+(\.[0-9]+)+' | head -n 1 || true)
+          echo "has_android=true" >> "$GITHUB_OUTPUT"
+          echo "version=${VERSION:-1.0.0}" >> "$GITHUB_OUTPUT"
+
+      - name: 4. Set up JDK 17
+        if: steps.ver.outputs.has_android == 'true'
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: 5. Install Gradle 8.2.1
+        if: steps.ver.outputs.has_android == 'true'
+        run: |
+          curl -sSL https://services.gradle.org/distributions/gradle-8.2.1-bin.zip -o /tmp/gradle.zip
+          unzip -q /tmp/gradle.zip -d /opt/
+          echo "/opt/gradle-8.2.1/bin" >> "$GITHUB_PATH"
+
+      - name: 6. Ensure Consistent Release Keystore
+        if: steps.ver.outputs.has_android == 'true'
+        env:
+          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > app/release.jks
+            echo "Loaded persistent keystore from RELEASE_KEYSTORE_B64 secret."
+          elif [ -f app/release.jks ] || [ -f release.jks ]; then
+            echo "Using existing repository release.jks (consistent update signature preserved)."
+          else
+            keytool -genkey -v -keystore app/release.jks -alias magicsathish -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "MagicSathish2026" -keypass "MagicSathish2026" \
+              -dname "CN=Magic Sathish, OU=Engineering, O=Magic Sathish, L=Tirupattur, ST=Tamil Nadu, C=IN"
+          fi
+
+      - name: 7. Build Release APK
+        if: steps.ver.outputs.has_android == 'true'
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: 8. Publish Versioned APK to Single Rolling Release (0 MB Quota)
+        if: steps.ver.outputs.has_android == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" ! -name "*-unsigned.apk" | head -n 1)
+          if [ -z "$APK_FILE" ]; then
+            APK_FILE=$(find app/build/outputs/apk/release -name "*.apk" | head -n 1)
+          fi
+          VERSION="${{ steps.ver.outputs.version }}"
+          REPO="${{ github.event.repository.name }}"
+          OUT_APK="/tmp/${REPO}_v${VERSION}.apk"
+          cp -f "$APK_FILE" "$OUT_APK"
+          if gh release view latest >/dev/null 2>&1; then
+            gh release upload latest "$OUT_APK" --clobber
+            gh release edit latest --notes "Latest $REPO APK (v$VERSION)"
+          else
+            gh release create latest "$OUT_APK" --title "$REPO (Latest)" --notes "Latest $REPO APK (v$VERSION)"
+          fi
