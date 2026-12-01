@@ -1,8 +1,8 @@
-# Gyro Hanging Bell (v1.1.0)
+# Gyro Hanging Bell Studio (v1.1.1)
 
-Interactive Three.js 3D Hollow Hanging Bell with coupled pendulum physics, independent inner clapper, and dual Web HTTPS + Native Android Gyro support.
+**Created by:** Sathish Kumar Palanisamy (Magic Sathish)
 
-- **Web (GitHub Pages):** Served from root `index.html` over HTTPS (`DeviceOrientationEvent` + `DeviceMotionEvent` shake detection).
-- **Android APK:** Built via `universal-auto-unzip-and-build-apk_v2.0.0.yml` using `WebViewAssetLoader` + `TiltEngine.kt` (`GAME_ROTATION_VECTOR` -> `ROTATION_VECTOR` -> `GRAVITY` -> `ACCELEROMETER`).
-- **Package ID:** `com.magicsathish.gyrohangingbell`
-- **Version:** `1.1.0` (`versionCode 2`)
+Three.js 3D Hollow Bell Creator Studio & Dual-Mode Runtime Exporter (GitHub Pages + Android APK).
+
+- **Studio Controls:** Bell Scale, Clapper Size, Material Presets, Hanger Types (`Twisted Rope`, `Rigid Rod`, `Metal Chain`, `Elastic Cord`), Physics & Sensor Sensitivity, JSON Import/Export with Version History, and Clean End-User HTML Export.
+- **Android APK:** `com.magicsathish.gyrohangingbell`, `versionCode 3`, `versionName "1.1.1"`, `TiltEngine.kt` + `WebViewAssetLoader`.

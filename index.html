@@ -4,12 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
 <meta name="theme-color" content="#070709">
-<title>Gyro Hanging Bell v1.1.0 — Three.js 3D</title>
+<title>Gyro Hanging Bell Studio v1.1.1</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <style>
   :root {
     --bg: #070709;
-    --panel: rgba(16, 15, 20, 0.86);
+    --panel: rgba(16, 15, 20, 0.88);
     --border: rgba(216, 163, 58, 0.28);
     --gold: #e7be67;
     --text: #f3efe6;
@@ -27,94 +27,139 @@
     background: radial-gradient(circle at 50% 42%, #191510 0%, #09080a 52%, #030304 100%);
     touch-action: none;
   }
+  #canvas-wrap.bg-temple {
+    background: radial-gradient(circle at 50% 38%, #38210d 0%, #1b0f06 52%, #090402 100%);
+  }
+  #canvas-wrap.bg-transparent {
+    background: repeating-conic-gradient(#141418 0% 25%, #1c1c22 0% 50%) 50% / 20px 20px;
+  }
   canvas { display: block; width: 100%; height: 100%; }
 
   .hud-top {
     position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; right: 10px;
     display: flex; align-items: center; justify-content: space-between;
-    gap: 8px; pointer-events: none; z-index: 10;
+    gap: 6px; pointer-events: none; z-index: 10; flex-wrap: wrap;
   }
   .brand {
     pointer-events: auto;
     background: var(--panel); border: 1px solid var(--border);
     backdrop-filter: blur(10px); border-radius: 12px;
-    padding: 7px 11px; display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; display: flex; align-items: center; gap: 7px;
   }
   .brand-dot {
     width: 8px; height: 8px; border-radius: 50%; background: var(--gold);
     box-shadow: 0 0 10px var(--gold);
   }
-  .brand-title { font-size: 12.5px; font-weight: 700; color: var(--gold); }
-  .brand-sub { font-size: 10px; color: var(--muted); }
+  .brand-title { font-size: 12px; font-weight: 700; color: var(--gold); }
+  .brand-sub { font-size: 9.5px; color: var(--muted); max-width: 175px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
-  .top-actions { display: flex; gap: 6px; pointer-events: auto; }
+  .top-actions { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; }
   .pill-btn {
     background: var(--panel); border: 1px solid var(--border);
-    color: var(--text); border-radius: 10px; padding: 7px 10px;
-    font-size: 11.5px; font-weight: 600; cursor: pointer;
-    backdrop-filter: blur(10px);
+    color: var(--text); border-radius: 10px; padding: 6px 9px;
+    font-size: 11px; font-weight: 600; cursor: pointer; text-decoration: none;
+    backdrop-filter: blur(10px); display: inline-flex; align-items: center; gap: 4px;
   }
   .pill-btn.active {
     background: rgba(216, 163, 58, 0.22);
     border-color: var(--gold); color: var(--gold);
   }
+  .pill-btn.apk-btn {
+    background: linear-gradient(135deg, #c9922c, #8c6014);
+    border-color: #f0cb78; color: #fff;
+  }
 
   .panel {
     position: fixed; bottom: max(10px, env(safe-area-inset-bottom)); left: 50%;
     transform: translateX(-50%);
-    width: min(520px, calc(100vw - 20px));
+    width: min(540px, calc(100vw - 18px));
     background: var(--panel); border: 1px solid var(--border);
     backdrop-filter: blur(14px); border-radius: 16px;
     padding: 10px 12px; z-index: 10;
-    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.65);
+    box-shadow: 0 14px 40px rgba(0, 0, 0, 0.7);
   }
   .panel.collapsed .panel-body { display: none; }
 
-  .mode-tabs {
-    display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px;
+  .studio-tabs {
+    display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px;
     margin-bottom: 8px;
   }
-  .tab-btn {
+  .stab-btn {
     background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.08);
-    color: var(--muted); border-radius: 9px; padding: 7px 4px;
-    font-size: 11px; font-weight: 600; cursor: pointer; text-align: center;
+    color: var(--muted); border-radius: 8px; padding: 7px 3px;
+    font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;
   }
-  .tab-btn.active {
-    background: rgba(216, 163, 58, 0.2); border-color: var(--gold); color: var(--gold);
+  .stab-btn.active {
+    background: rgba(216, 163, 58, 0.22); border-color: var(--gold); color: var(--gold);
   }
 
-  .hint-bar {
-    font-size: 10.5px; color: var(--muted); text-align: center;
-    margin-bottom: 8px; line-height: 1.35;
+  .tab-pane { display: none; max-height: 220px; overflow-y: auto; padding-right: 2px; }
+  .tab-pane.active { display: block; }
+
+  .mode-pills {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px;
+  }
+  .mpill {
+    background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1);
+    color: var(--muted); border-radius: 8px; padding: 6px 4px;
+    font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;
+  }
+  .mpill.active {
+    background: rgba(216, 163, 58, 0.22); border-color: var(--gold); color: var(--gold);
   }
 
   .sliders { display: grid; gap: 6px; margin-bottom: 8px; }
   .slider-row {
-    display: grid; grid-template-columns: 74px 1fr 42px; align-items: center; gap: 6px;
-    font-size: 11.5px;
+    display: grid; grid-template-columns: 92px 1fr 46px; align-items: center; gap: 6px;
+    font-size: 11px;
   }
   .slider-row label { color: var(--text); font-weight: 500; }
   .slider-row span { color: var(--gold); text-align: right; font-variant-numeric: tabular-nums; }
   input[type="range"] { width: 100%; accent-color: var(--gold); cursor: pointer; height: 4px; }
 
+  select, input[type="text"] {
+    width: 100%; background: rgba(255, 255, 255, 0.07);
+    border: 1px solid rgba(216, 163, 58, 0.3); color: var(--text);
+    border-radius: 8px; padding: 6px 8px; font-size: 11.5px; outline: none;
+  }
+  .field-row {
+    display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 6px;
+    margin-bottom: 7px; font-size: 11px;
+  }
+
   .action-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
   .act-btn {
     background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12);
-    color: var(--text); border-radius: 9px; padding: 8px 4px;
-    font-size: 11px; font-weight: 600; cursor: pointer;
+    color: var(--text); border-radius: 8px; padding: 7px 4px;
+    font-size: 10.5px; font-weight: 600; cursor: pointer; text-align: center;
   }
   .act-btn.primary {
     background: linear-gradient(135deg, #c9922c, #8c6014);
     border-color: #f0cb78; color: #fff;
   }
+  .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 6px; }
 
   .telemetry {
-    margin-top: 7px; padding-top: 7px;
+    margin-top: 7px; padding-top: 6px;
     border-top: 1px solid rgba(255, 255, 255, 0.08);
-    display: flex; justify-content: space-between; gap: 6px; font-size: 10px;
+    display: flex; justify-content: space-between; gap: 6px; font-size: 9.5px;
     color: var(--muted); font-variant-numeric: tabular-nums;
   }
   .hidden { display: none !important; }
+
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
+    display: flex; align-items: center; justify-content: center; z-index: 50;
+    padding: 16px;
+  }
+  .modal-card {
+    width: min(380px, 100%); background: #141318;
+    border: 1px solid var(--border); border-radius: 16px; padding: 16px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8);
+  }
+  .modal-card h3 { margin: 0 0 8px; font-size: 15px; color: var(--gold); }
+  .modal-card p { margin: 5px 0; font-size: 12px; color: var(--text); line-height: 1.5; }
+  .modal-card .muted { color: var(--muted); font-size: 11px; }
 </style>
 </head>
 <body>
@@ -124,59 +169,181 @@
     <div class="brand">
       <span class="brand-dot"></span>
       <div>
-        <div class="brand-title">Gyro Hanging Bell v1.1.0</div>
-        <div class="brand-sub" id="sensor-status">Initializing...</div>
+        <div class="brand-title">3D Bell Studio v1.1.1</div>
+        <div class="brand-sub" id="sensor-status">Initializing sensors...</div>
       </div>
     </div>
     <div class="top-actions">
+      <a class="pill-btn apk-btn hidden" id="btn-dl-apk" href="#" target="_blank" rel="noopener">APK</a>
       <button class="pill-btn hidden" id="btn-enable-gyro" type="button">Enable Gyro</button>
       <button class="pill-btn" id="btn-xray" type="button">X-Ray</button>
       <button class="pill-btn" id="btn-sound" type="button">Sound: ON</button>
+      <button class="pill-btn" id="btn-info" type="button">i</button>
       <button class="pill-btn" id="btn-toggle-panel" type="button">Hide</button>
     </div>
   </div>
 
   <div class="panel" id="control-panel">
-    <div class="mode-tabs">
-      <button class="tab-btn active" data-mode="gyro" type="button">Gyro Live</button>
-      <button class="tab-btn" data-mode="inspect" type="button">360° Static</button>
-      <button class="tab-btn" data-mode="tilt" type="button">Move / Tilt</button>
-      <button class="tab-btn" data-mode="physics" type="button">Shake</button>
+    <div class="studio-tabs">
+      <button class="stab-btn active" data-tab="view" type="button">View</button>
+      <button class="stab-btn" data-tab="bell" type="button">Bell</button>
+      <button class="stab-btn" data-tab="hanger" type="button">Rope/Rod</button>
+      <button class="stab-btn" data-tab="physics" type="button">Physics</button>
+      <button class="stab-btn" data-tab="export" type="button">Export</button>
     </div>
 
     <div class="panel-body">
-      <div class="hint-bar" id="mode-hint">
-        Gyro Live: Tilt or shake your phone. Drag to orbit 360° &amp; look inside the hollow rim.
+      <!-- TAB 1: VIEW & MODE -->
+      <div class="tab-pane active" id="pane-view">
+        <div class="mode-pills">
+          <button class="mpill active" data-mode="gyro" type="button">Gyro Live</button>
+          <button class="mpill" data-mode="inspect" type="button">360° Static</button>
+          <button class="mpill" data-mode="tilt" type="button">Move / Tilt</button>
+          <button class="mpill" data-mode="physics" type="button">Shake</button>
+        </div>
+        <div class="sliders hidden" id="manual-tilt-box">
+          <div class="slider-row">
+            <label for="sl-x">Tilt X (F/B)</label>
+            <input id="sl-x" type="range" min="-55" max="55" value="0" step="1">
+            <span id="val-x">0°</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-z">Tilt Z (L/R)</label>
+            <input id="sl-z" type="range" min="-55" max="55" value="0" step="1">
+            <span id="val-z">0°</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-y">Spin Y</label>
+            <input id="sl-y" type="range" min="-180" max="180" value="0" step="1">
+            <span id="val-y">0°</span>
+          </div>
+        </div>
+        <div class="action-row">
+          <button class="act-btn primary" id="btn-shake" type="button">Shake Bell</button>
+          <button class="act-btn" id="btn-recenter" type="button">Recenter</button>
+          <button class="act-btn" id="btn-under" type="button">Look Inside</button>
+          <button class="act-btn" id="btn-reset" type="button">Reset</button>
+        </div>
       </div>
 
-      <div class="sliders">
-        <div class="slider-row">
-          <label for="sl-scale">Size Scale</label>
-          <input id="sl-scale" type="range" min="35" max="120" value="100" step="1">
-          <span id="val-scale">1.00x</span>
+      <!-- TAB 2: BELL & MATERIAL -->
+      <div class="tab-pane" id="pane-bell">
+        <div class="field-row">
+          <label for="sel-material">Material</label>
+          <select id="sel-material">
+            <option value="brass">Polished Brass</option>
+            <option value="bronze">Antique Bronze</option>
+            <option value="silver">Silver Chrome</option>
+            <option value="copper">Temple Copper</option>
+            <option value="mattegold">Matte Gold</option>
+          </select>
         </div>
-        <div class="slider-row manual-row hidden">
-          <label for="sl-x">Tilt X (F/B)</label>
-          <input id="sl-x" type="range" min="-55" max="55" value="0" step="1">
-          <span id="val-x">0°</span>
+        <div class="field-row">
+          <label for="sel-bg">Backdrop</label>
+          <select id="sel-bg">
+            <option value="black">Pure Black</option>
+            <option value="temple">Warm Temple</option>
+            <option value="transparent">Transparent Grid</option>
+          </select>
         </div>
-        <div class="slider-row manual-row hidden">
-          <label for="sl-z">Tilt Z (L/R)</label>
-          <input id="sl-z" type="range" min="-55" max="55" value="0" step="1">
-          <span id="val-z">0°</span>
-        </div>
-        <div class="slider-row manual-row hidden">
-          <label for="sl-y">Spin Y</label>
-          <input id="sl-y" type="range" min="-180" max="180" value="0" step="1">
-          <span id="val-y">0°</span>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="sl-scale">Bell Scale</label>
+            <input id="sl-scale" type="range" min="30" max="150" value="100" step="1">
+            <span id="val-scale">1.00x</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-clapper-size">Clapper Size</label>
+            <input id="sl-clapper-size" type="range" min="60" max="160" value="100" step="1">
+            <span id="val-clapper-size">1.00x</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-metal">Metalness</label>
+            <input id="sl-metal" type="range" min="10" max="100" value="88" step="1">
+            <span id="val-metal">0.88</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-rough">Roughness</label>
+            <input id="sl-rough" type="range" min="5" max="90" value="24" step="1">
+            <span id="val-rough">0.24</span>
+          </div>
         </div>
       </div>
 
-      <div class="action-row">
-        <button class="act-btn primary" id="btn-shake" type="button">Shake Bell</button>
-        <button class="act-btn" id="btn-recenter" type="button">Recenter</button>
-        <button class="act-btn" id="btn-under" type="button">Look Inside</button>
-        <button class="act-btn" id="btn-reset" type="button">Reset</button>
+      <!-- TAB 3: HANGER / ROPE / ROD -->
+      <div class="tab-pane" id="pane-hanger">
+        <div class="field-row">
+          <label for="sel-hanger">Hanger Type</label>
+          <select id="sel-hanger">
+            <option value="twisted">Twisted Rope (முறுக்கு கயிறு)</option>
+            <option value="rod">Rigid Rod (திட ராடு)</option>
+            <option value="chain">Metal Chain (சங்கிலி)</option>
+            <option value="elastic">Elastic Cord (எலாஸ்டிக்)</option>
+          </select>
+        </div>
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="sl-rope-len">Length</label>
+            <input id="sl-rope-len" type="range" min="50" max="240" value="135" step="5">
+            <span id="val-rope-len">1.35</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-rope-thick">Thickness</label>
+            <input id="sl-rope-thick" type="range" min="12" max="55" value="26" step="1">
+            <span id="val-rope-thick">0.026</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: PHYSICS & AUDIO -->
+      <div class="tab-pane" id="pane-physics">
+        <div class="sliders">
+          <div class="slider-row">
+            <label for="sl-gyro-sens">Gyro Sens</label>
+            <input id="sl-gyro-sens" type="range" min="50" max="300" value="145" step="5">
+            <span id="val-gyro-sens">1.45x</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-shake-sens">Shake Sens</label>
+            <input id="sl-shake-sens" type="range" min="50" max="300" value="140" step="5">
+            <span id="val-shake-sens">1.40x</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-stiff">Bell Stiffness</label>
+            <input id="sl-stiff" type="range" min="6" max="36" value="16" step="1">
+            <span id="val-stiff">16</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-damp">Damping</label>
+            <input id="sl-damp" type="range" min="40" max="400" value="165" step="5">
+            <span id="val-damp">1.65</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-clap-bounce">Clapper Bounce</label>
+            <input id="sl-clap-bounce" type="range" min="110" max="195" value="155" step="5">
+            <span id="val-clap-bounce">1.55</span>
+          </div>
+          <div class="slider-row">
+            <label for="sl-pitch">Chime Pitch</label>
+            <input id="sl-pitch" type="range" min="60" max="160" value="100" step="5">
+            <span id="val-pitch">1.00x</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 5: EXPORT (JSON + CLEAN RUNTIME HTML) -->
+      <div class="tab-pane" id="pane-export">
+        <div class="field-row">
+          <label for="inp-export-name">Export Name</label>
+          <input id="inp-export-name" type="text" placeholder="Twisted_Brass_Bell_v1.1.1">
+        </div>
+        <div class="export-grid">
+          <button class="act-btn primary" id="btn-export-html" type="button">Download Clean HTML</button>
+          <button class="act-btn" id="btn-export-json" type="button">Download JSON</button>
+          <button class="act-btn" id="btn-import-json" type="button">Import JSON</button>
+          <button class="act-btn" id="btn-auto-name" type="button">Auto Name</button>
+        </div>
+        <input id="file-import-json" type="file" accept=".json,application/json" class="hidden">
       </div>
 
       <div class="telemetry">
@@ -186,71 +353,122 @@
     </div>
   </div>
 
+  <!-- Version Info Modal -->
+  <div class="modal-backdrop hidden" id="info-modal">
+    <div class="modal-card">
+      <h3>Gyro Hanging Bell Studio</h3>
+      <p><strong>Version:</strong> v1.1.1</p>
+      <p><strong>Created by:</strong> Sathish Kumar Palanisamy (Magic Sathish)</p>
+      <p class="muted">Three.js Hollow Lathe Bell + Coupled Rope/Rod/Chain/Elastic Physics + Dual Native &amp; Web Sensor Engine.</p>
+      <button class="act-btn primary" id="btn-close-info" type="button" style="width:100%;margin-top:10px;">Close</button>
+    </div>
+  </div>
+
 <script>
 (() => {
   'use strict';
 
+  const APP_VERSION = 'v1.1.1';
+  const CREATOR_NAME = 'Sathish Kumar Palanisamy (Magic Sathish)';
+
+  const MATERIAL_PRESETS = {
+    brass:     { color: 0xd9a441, dark: 0x9c6e24, clapper: 0xe6bf6e, metal: 0.88, rough: 0.24 },
+    bronze:    { color: 0x8c5a2b, dark: 0x523215, clapper: 0xb57d43, metal: 0.80, rough: 0.38 },
+    silver:    { color: 0xd8dde6, dark: 0x8992a1, clapper: 0xf0f3f8, metal: 0.94, rough: 0.16 },
+    copper:    { color: 0xc86b42, dark: 0x7d3b20, clapper: 0xe28d64, metal: 0.88, rough: 0.26 },
+    mattegold: { color: 0xd4af37, dark: 0x8f711b, clapper: 0xe8c75e, metal: 0.68, rough: 0.50 }
+  };
+
+  const HANGER_DEFAULTS = {
+    twisted: { stiffMul: 1.0, dampMul: 1.0, flex: 0.55, elastic: 0.0, twist: 0.35, color: 0xb08b49, rough: 0.72, metal: 0.25 },
+    rod:     { stiffMul: 1.6, dampMul: 1.25, flex: 0.15, elastic: 0.0, twist: 0.0,  color: 0x8f949e, rough: 0.25, metal: 0.88 },
+    chain:   { stiffMul: 0.8, dampMul: 0.85, flex: 0.72, elastic: 0.0, twist: 0.55, color: 0xc2c6cf, rough: 0.22, metal: 0.92 },
+    elastic: { stiffMul: 0.9, dampMul: 0.70, flex: 0.62, elastic: 1.0, twist: 0.20, color: 0x2f2f38, rough: 0.82, metal: 0.08 }
+  };
+
+  const state = {
+    mode: 'gyro',
+    material: 'brass',
+    backdrop: 'black',
+    bellScale: 1.0,
+    clapperScale: 1.0,
+    metalness: 0.88,
+    roughness: 0.24,
+    hangerType: 'twisted',
+    ropeLength: 1.35,
+    ropeThickness: 0.026,
+    gyroSens: 1.45,
+    shakeSens: 1.40,
+    bellStiff: 16.0,
+    bellDamp: 1.65,
+    clapperBounce: 1.55,
+    chimePitch: 1.0,
+    soundEnabled: true,
+    xrayEnabled: false
+  };
+
+  const versionHistory = [
+    { version: APP_VERSION, timestamp: new Date().toISOString(), note: 'Studio Initialized' }
+  ];
+
+  // --- DOM Refs ---
   const wrap = document.getElementById('canvas-wrap');
   const sensorStatus = document.getElementById('sensor-status');
   const btnEnableGyro = document.getElementById('btn-enable-gyro');
-  const slScale = document.getElementById('sl-scale');
-  const slX = document.getElementById('sl-x');
-  const slZ = document.getElementById('sl-z');
-  const slY = document.getElementById('sl-y');
-  const valScale = document.getElementById('val-scale');
-  const valX = document.getElementById('val-x');
-  const valZ = document.getElementById('val-z');
-  const valY = document.getElementById('val-y');
-  const manualRows = Array.from(document.querySelectorAll('.manual-row'));
-  const modeHint = document.getElementById('mode-hint');
-  const telBell = document.getElementById('tel-bell');
-  const telClap = document.getElementById('tel-clap');
+  const btnDlApk = document.getElementById('btn-dl-apk');
   const btnXray = document.getElementById('btn-xray');
   const btnSound = document.getElementById('btn-sound');
+  const btnInfo = document.getElementById('btn-info');
+  const infoModal = document.getElementById('info-modal');
   const btnTogglePanel = document.getElementById('btn-toggle-panel');
   const panel = document.getElementById('control-panel');
-  const tabBtns = Array.from(document.querySelectorAll('.tab-btn'));
+  const manualBox = document.getElementById('manual-tilt-box');
+  const telBell = document.getElementById('tel-bell');
+  const telClap = document.getElementById('tel-clap');
+  const inpExportName = document.getElementById('inp-export-name');
 
-  let mode = 'gyro';
-  let soundEnabled = true;
-  let xrayEnabled = false;
+  // Web-only Download APK detection (hidden inside APK WebView)
+  if (location.hostname.endsWith('.github.io')) {
+    const parts = location.pathname.split('/').filter(Boolean);
+    const owner = location.hostname.replace('.github.io', '');
+    const repo = parts[0] || 'Gyro_Hanging_Bell';
+    btnDlApk.href = `https://github.com/${owner}/${repo}/releases/latest`;
+    btnDlApk.classList.remove('hidden');
+  }
 
   // --- Web Audio API Metallic Bell Chime ---
   let audioCtx = null;
   function playBellChime(strength = 0.7) {
-    if (!soundEnabled) return;
+    if (!state.soundEnabled) return;
     try {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
       if (!audioCtx) audioCtx = new AC();
       if (audioCtx.state === 'suspended') audioCtx.resume();
-
       const now = audioCtx.currentTime;
       const gain = Math.min(1, Math.max(0.15, strength)) * 0.22;
-      const partials = [
-        { freq: 587.33, dur: 2.1, amp: 0.45 },
-        { freq: 1174.66, dur: 1.6, amp: 0.30 },
-        { freq: 1479.98, dur: 1.3, amp: 0.22 },
-        { freq: 2349.32, dur: 0.85, amp: 0.14 },
-        { freq: 3135.96, dur: 0.45, amp: 0.08 }
-      ];
-      partials.forEach(p => {
+      const pMul = state.chimePitch;
+      [
+        { f: 587.33 * pMul, d: 2.1, a: 0.45 },
+        { f: 1174.66 * pMul, d: 1.6, a: 0.30 },
+        { f: 1479.98 * pMul, d: 1.3, a: 0.22 },
+        { f: 2349.32 * pMul, d: 0.85, a: 0.14 },
+        { f: 3135.96 * pMul, d: 0.45, a: 0.08 }
+      ].forEach(p => {
         const osc = audioCtx.createOscillator();
         const g = audioCtx.createGain();
         osc.type = 'sine';
-        osc.frequency.setValueAtTime(p.freq, now);
+        osc.frequency.setValueAtTime(p.f, now);
         g.gain.setValueAtTime(0.0001, now);
-        g.gain.exponentialRampToValueAtTime(gain * p.amp, now + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, now + p.dur);
-        osc.connect(g);
-        g.connect(audioCtx.destination);
-        osc.start(now);
-        osc.stop(now + p.dur + 0.05);
+        g.gain.exponentialRampToValueAtTime(gain * p.a, now + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + p.d);
+        osc.connect(g); g.connect(audioCtx.destination);
+        osc.start(now); osc.stop(now + p.d + 0.05);
       });
     } catch (_) {}
   }
 
-  // --- Three.js Scene Setup (Wallpaper/Mobile Optimized) ---
+  // --- Three.js Scene ---
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(42, window.innerWidth / window.innerHeight, 0.1, 100);
   const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, powerPreference: 'high-performance' });
@@ -263,31 +481,22 @@
 
   function createStudioEnvTexture() {
     const c = document.createElement('canvas');
-    c.width = 128;
-    c.height = 64;
+    c.width = 128; c.height = 64;
     const ctx = c.getContext('2d');
     const grad = ctx.createLinearGradient(0, 0, 0, 64);
-    grad.addColorStop(0.0, '#3a2d18');
-    grad.addColorStop(0.35, '#181410');
-    grad.addColorStop(0.55, '#0b0a0c');
-    grad.addColorStop(0.80, '#1e170e');
+    grad.addColorStop(0.0, '#3a2d18'); grad.addColorStop(0.35, '#181410');
+    grad.addColorStop(0.55, '#0b0a0c'); grad.addColorStop(0.80, '#1e170e');
     grad.addColorStop(1.0, '#070607');
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, 128, 64);
-
-    const strips = [
-      { x: 24, y: 12, r: 18, color: 'rgba(255, 224, 155, 0.85)' },
-      { x: 64, y: 10, r: 22, color: 'rgba(255, 244, 210, 0.92)' },
-      { x: 102, y: 18, r: 16, color: 'rgba(240, 175, 75, 0.7)' }
-    ];
-    strips.forEach(s => {
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 128, 64);
+    [
+      { x: 24, y: 12, r: 18, c: 'rgba(255, 224, 155, 0.85)' },
+      { x: 64, y: 10, r: 22, c: 'rgba(255, 244, 210, 0.92)' },
+      { x: 102, y: 18, r: 16, c: 'rgba(240, 175, 75, 0.70)' }
+    ].forEach(s => {
       const sg = ctx.createRadialGradient(s.x, s.y, 1, s.x, s.y, s.r);
-      sg.addColorStop(0, s.color);
-      sg.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = sg;
-      ctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
+      sg.addColorStop(0, s.c); sg.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = sg; ctx.fillRect(s.x - s.r, s.y - s.r, s.r * 2, s.r * 2);
     });
-
     const tex = new THREE.CanvasTexture(c);
     tex.mapping = THREE.EquirectangularReflectionMapping;
     tex.encoding = THREE.sRGBEncoding;
@@ -297,118 +506,105 @@
 
   scene.add(new THREE.AmbientLight(0xffe7ba, 0.45));
   const keyLight = new THREE.DirectionalLight(0xfff1cf, 2.0);
-  keyLight.position.set(3.5, 5.5, 4.5);
-  scene.add(keyLight);
-
+  keyLight.position.set(3.5, 5.5, 4.5); scene.add(keyLight);
   const rimLight = new THREE.DirectionalLight(0xffb85c, 1.25);
-  rimLight.position.set(-4.0, 2.0, -3.5);
-  scene.add(rimLight);
-
+  rimLight.position.set(-4.0, 2.0, -3.5); scene.add(rimLight);
   const bottomFill = new THREE.PointLight(0xd99a33, 0.85, 12);
-  bottomFill.position.set(0, -3.2, 2.2);
-  scene.add(bottomFill);
+  bottomFill.position.set(0, -3.2, 2.2); scene.add(bottomFill);
 
-  const brassMat = new THREE.MeshStandardMaterial({
-    color: 0xd9a441,
-    metalness: 0.88,
-    roughness: 0.24,
-    side: THREE.DoubleSide
-  });
-  const darkBrassMat = new THREE.MeshStandardMaterial({
-    color: 0x9c6e24,
-    metalness: 0.85,
-    roughness: 0.34
-  });
-  const clapperMat = new THREE.MeshStandardMaterial({
-    color: 0xe6bf6e,
-    metalness: 0.90,
-    roughness: 0.20
-  });
-  const ropeMat = new THREE.MeshStandardMaterial({
-    color: 0xb08b49,
-    metalness: 0.25,
-    roughness: 0.72
-  });
+  const brassMat = new THREE.MeshStandardMaterial({ color: 0xd9a441, metalness: 0.88, roughness: 0.24, side: THREE.DoubleSide });
+  const darkBrassMat = new THREE.MeshStandardMaterial({ color: 0x9c6e24, metalness: 0.85, roughness: 0.34 });
+  const clapperMat = new THREE.MeshStandardMaterial({ color: 0xe6bf6e, metalness: 0.90, roughness: 0.20 });
+  const hangerMat = new THREE.MeshStandardMaterial({ color: 0xb08b49, metalness: 0.25, roughness: 0.72 });
 
-  // --- Unified Scale Parent Rig ---
+  // --- Unified Scale Rig ---
   const bellRig = new THREE.Group();
   bellRig.position.set(0, 0.25, 0);
   scene.add(bellRig);
 
   const anchorLocalY = 2.25;
-  const ropeLength = 1.35;
-
-  const anchorMount = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.22, 0.14, 20),
-    darkBrassMat
-  );
+  const anchorMount = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.14, 20), darkBrassMat);
   anchorMount.position.set(0, anchorLocalY, 0);
   bellRig.add(anchorMount);
 
-  // Zero-Allocation Rope Cylinder (transformed each frame, 0 GC)
-  const ropeGeo = new THREE.CylinderGeometry(0.025, 0.025, 1.0, 10, 1, false);
-  const ropeMesh = new THREE.Mesh(ropeGeo, ropeMat);
-  bellRig.add(ropeMesh);
+  // Hanger Group (supports Twisted Rope, Rigid Rod, Metal Chain, Elastic Cord with 0-alloc transform)
+  const hangerGroup = new THREE.Group();
+  bellRig.add(hangerGroup);
 
-  // Swing Assembly Pivot (Ring + Crown + Bell + Inner Clapper)
+  function rebuildHangerVisuals() {
+    while (hangerGroup.children.length) {
+      const ch = hangerGroup.children.pop();
+      if (ch.geometry) ch.geometry.dispose();
+    }
+    const hd = HANGER_DEFAULTS[state.hangerType];
+    hangerMat.color.setHex(hd.color);
+    hangerMat.roughness = hd.rough;
+    hangerMat.metalness = hd.metal;
+
+    const r = state.ropeThickness;
+    if (state.hangerType === 'chain') {
+      const links = 9;
+      for (let i = 0; i < links; i++) {
+        const y = -0.5 + (i + 0.5) / links;
+        const link = new THREE.Mesh(new THREE.TorusGeometry(r * 2.1, r * 0.55, 8, 16), hangerMat);
+        link.position.y = y;
+        link.scale.set(0.85, 1.35, 0.85);
+        if (i % 2 === 1) link.rotation.y = Math.PI / 2;
+        hangerGroup.add(link);
+      }
+    } else if (state.hangerType === 'twisted') {
+      const pts1 = [], pts2 = [];
+      const steps = 28;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const ang = t * Math.PI * 10;
+        const y = -0.5 + t;
+        pts1.push(new THREE.Vector3(Math.cos(ang) * r * 0.55, y, Math.sin(ang) * r * 0.55));
+        pts2.push(new THREE.Vector3(-Math.cos(ang) * r * 0.55, y, -Math.sin(ang) * r * 0.55));
+      }
+      const g1 = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts1), 28, r * 0.58, 7, false);
+      const g2 = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts2), 28, r * 0.58, 7, false);
+      hangerGroup.add(new THREE.Mesh(g1, hangerMat));
+      hangerGroup.add(new THREE.Mesh(g2, hangerMat));
+    } else {
+      const cyl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.0, 12, 1, false), hangerMat);
+      hangerGroup.add(cyl);
+    }
+  }
+  rebuildHangerVisuals();
+
+  // Swing Assembly Pivot
   const swingGroup = new THREE.Group();
-  swingGroup.position.set(0, anchorLocalY - ropeLength, 0);
   bellRig.add(swingGroup);
 
-  const topRing = new THREE.Mesh(
-    new THREE.TorusGeometry(0.14, 0.032, 12, 28),
-    clapperMat
-  );
+  const topRing = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.032, 12, 28), clapperMat);
   topRing.position.set(0, -0.02, 0);
   swingGroup.add(topRing);
 
-  const crown = new THREE.Mesh(
-    new THREE.TorusGeometry(0.11, 0.028, 10, 22),
-    darkBrassMat
-  );
+  const crown = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.028, 10, 22), darkBrassMat);
   crown.rotation.y = Math.PI / 2;
   crown.position.set(0, -0.14, 0);
   swingGroup.add(crown);
 
-  const crownCap = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.24, 0.12, 24),
-    darkBrassMat
-  );
+  const crownCap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, 0.12, 24), darkBrassMat);
   crownCap.position.set(0, -0.22, 0);
   swingGroup.add(crownCap);
 
-  // Low-Poly Smooth Hollow Bell (32 radial segments)
   const bellProfile = [
-    new THREE.Vector2(0.01, -0.24),
-    new THREE.Vector2(0.24, -0.26),
-    new THREE.Vector2(0.38, -0.34),
-    new THREE.Vector2(0.45, -0.52),
-    new THREE.Vector2(0.50, -0.78),
-    new THREE.Vector2(0.58, -1.04),
-    new THREE.Vector2(0.72, -1.24),
-    new THREE.Vector2(0.84, -1.36),
-    new THREE.Vector2(0.88, -1.42),
-    new THREE.Vector2(0.85, -1.46),
-    new THREE.Vector2(0.77, -1.45),
-    new THREE.Vector2(0.72, -1.36),
-    new THREE.Vector2(0.60, -1.18),
-    new THREE.Vector2(0.49, -0.96),
-    new THREE.Vector2(0.42, -0.72),
-    new THREE.Vector2(0.36, -0.48),
-    new THREE.Vector2(0.26, -0.36),
-    new THREE.Vector2(0.01, -0.33)
+    new THREE.Vector2(0.01, -0.24), new THREE.Vector2(0.24, -0.26), new THREE.Vector2(0.38, -0.34),
+    new THREE.Vector2(0.45, -0.52), new THREE.Vector2(0.50, -0.78), new THREE.Vector2(0.58, -1.04),
+    new THREE.Vector2(0.72, -1.24), new THREE.Vector2(0.84, -1.36), new THREE.Vector2(0.88, -1.42),
+    new THREE.Vector2(0.85, -1.46), new THREE.Vector2(0.77, -1.45), new THREE.Vector2(0.72, -1.36),
+    new THREE.Vector2(0.60, -1.18), new THREE.Vector2(0.49, -0.96), new THREE.Vector2(0.42, -0.72),
+    new THREE.Vector2(0.36, -0.48), new THREE.Vector2(0.26, -0.36), new THREE.Vector2(0.01, -0.33)
   ];
   const bellGeo = new THREE.LatheGeometry(bellProfile, 32);
   bellGeo.computeVertexNormals();
-  const bellMesh = new THREE.Mesh(bellGeo, brassMat);
-  swingGroup.add(bellMesh);
+  swingGroup.add(new THREE.Mesh(bellGeo, brassMat));
 
   [-0.46, -1.12, -1.33].forEach((yPos, idx) => {
     const r = [0.43, 0.65, 0.81][idx];
-    const rib = new THREE.Mesh(
-      new THREE.TorusGeometry(r, 0.016, 10, 32),
-      clapperMat
-    );
+    const rib = new THREE.Mesh(new THREE.TorusGeometry(r, 0.016, 10, 32), clapperMat);
     rib.rotation.x = Math.PI / 2;
     rib.position.y = yPos;
     swingGroup.add(rib);
@@ -418,97 +614,66 @@
   const clapperPivot = new THREE.Group();
   clapperPivot.position.set(0, -0.36, 0);
   swingGroup.add(clapperPivot);
+  clapperPivot.add(new THREE.Mesh(new THREE.TorusGeometry(0.045, 0.014, 8, 16), darkBrassMat));
 
-  clapperPivot.add(new THREE.Mesh(
-    new THREE.TorusGeometry(0.045, 0.014, 8, 16),
-    darkBrassMat
-  ));
-
-  const clapperRod = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.022, 0.030, 0.92, 12),
-    clapperMat
-  );
+  const clapperRod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.030, 0.92, 12), clapperMat);
   clapperRod.position.set(0, -0.48, 0);
   clapperPivot.add(clapperRod);
 
-  const clapperBall = new THREE.Mesh(
-    new THREE.SphereGeometry(0.115, 16, 14),
-    clapperMat
-  );
+  const clapperBall = new THREE.Mesh(new THREE.SphereGeometry(0.115, 16, 14), clapperMat);
   clapperBall.position.set(0, -0.96, 0);
   clapperPivot.add(clapperBall);
 
-  // --- Camera Orbit Controller ---
+  // --- Camera Orbit ---
   const targetPoint = new THREE.Vector3(0, 0.25, 0);
-  const orbit = {
-    theta: 0.0, phi: 1.48, radius: 4.5,
-    targetTheta: 0.0, targetPhi: 1.48, targetRadius: 4.5
-  };
+  const orbit = { theta: 0, phi: 1.48, radius: 4.6, targetTheta: 0, targetPhi: 1.48, targetRadius: 4.6 };
 
   function updateCamera() {
     orbit.theta += (orbit.targetTheta - orbit.theta) * 0.18;
     orbit.phi += (orbit.targetPhi - orbit.phi) * 0.18;
     orbit.radius += (orbit.targetRadius - orbit.radius) * 0.18;
-    const sinPhi = Math.sin(orbit.phi);
+    const sp = Math.sin(orbit.phi);
     camera.position.set(
-      targetPoint.x + orbit.radius * sinPhi * Math.sin(orbit.theta),
+      targetPoint.x + orbit.radius * sp * Math.sin(orbit.theta),
       targetPoint.y + orbit.radius * Math.cos(orbit.phi),
-      targetPoint.z + orbit.radius * sinPhi * Math.cos(orbit.theta)
+      targetPoint.z + orbit.radius * sp * Math.cos(orbit.theta)
     );
     camera.lookAt(targetPoint);
   }
 
-  let dragState = null;
-  let pinchDist = null;
+  let dragState = null, pinchDist = null;
   const dom = renderer.domElement;
-
-  dom.addEventListener('pointerdown', e => {
-    dragState = { x: e.clientX, y: e.clientY, th: orbit.targetTheta, ph: orbit.targetPhi };
-  });
+  dom.addEventListener('pointerdown', e => { dragState = { x: e.clientX, y: e.clientY, th: orbit.targetTheta, ph: orbit.targetPhi }; });
   window.addEventListener('pointermove', e => {
     if (!dragState) return;
-    const dx = e.clientX - dragState.x;
-    const dy = e.clientY - dragState.y;
-    orbit.targetTheta = dragState.th - dx * 0.009;
-    orbit.targetPhi = Math.max(0.15, Math.min(Math.PI - 0.08, dragState.ph - dy * 0.008));
+    orbit.targetTheta = dragState.th - (e.clientX - dragState.x) * 0.009;
+    orbit.targetPhi = Math.max(0.15, Math.min(Math.PI - 0.08, dragState.ph - (e.clientY - dragState.y) * 0.008));
   });
   window.addEventListener('pointerup', () => { dragState = null; });
-
-  dom.addEventListener('wheel', e => {
-    e.preventDefault();
-    orbit.targetRadius = Math.max(2.1, Math.min(7.5, orbit.targetRadius + e.deltaY * 0.003));
-  }, { passive: false });
-
+  dom.addEventListener('wheel', e => { e.preventDefault(); orbit.targetRadius = Math.max(2.0, Math.min(7.8, orbit.targetRadius + e.deltaY * 0.003)); }, { passive: false });
   dom.addEventListener('touchstart', e => {
     if (e.touches.length === 2) {
       dragState = null;
-      pinchDist = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
+      pinchDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
     }
   }, { passive: true });
   dom.addEventListener('touchmove', e => {
     if (e.touches.length === 2 && pinchDist !== null) {
-      const d = Math.hypot(
-        e.touches[0].clientX - e.touches[1].clientX,
-        e.touches[0].clientY - e.touches[1].clientY
-      );
-      orbit.targetRadius = Math.max(2.1, Math.min(7.5, orbit.targetRadius - (d - pinchDist) * 0.01));
+      const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+      orbit.targetRadius = Math.max(2.0, Math.min(7.8, orbit.targetRadius - (d - pinchDist) * 0.01));
       pinchDist = d;
     }
   }, { passive: true });
   dom.addEventListener('touchend', () => { pinchDist = null; });
 
-  // --- Gyro Sensor State (Native Android Bridge + Web HTTPS Fallback) ---
-  const gyro = { targetX: 0, targetZ: 0, nativeActive: false, webActive: false, zero: null };
+  // --- Dual Sensor Engine (Native APK + Web DeviceOrientation + Generic Sensor API + 2s Watchdog) ---
+  const gyro = { targetX: 0, targetZ: 0, nativeActive: false, webEvents: 0, zero: null };
   const DEG = Math.PI / 180;
 
   window.__setGyroTilt = (ty, tx, label, count) => {
     gyro.nativeActive = true;
-    // Direct pendulum gravity equilibrium from TiltEngine
-    gyro.targetZ = Math.max(-0.85, Math.min(0.85, -ty * 1.45));
-    gyro.targetX = Math.max(-0.85, Math.min(0.85, tx * 1.45));
+    gyro.targetZ = Math.max(-0.95, Math.min(0.95, -ty * state.gyroSens));
+    gyro.targetX = Math.max(-0.95, Math.min(0.95, tx * state.gyroSens));
     sensorStatus.textContent = `Native: ${label} (${count})`;
   };
 
@@ -516,27 +681,46 @@
 
   function onWebOrientation(e) {
     if (gyro.nativeActive || e.beta == null || e.gamma == null) return;
+    gyro.webEvents++;
     if (!gyro.zero) gyro.zero = { beta: e.beta, gamma: e.gamma };
     const dx = wrapDeg(e.beta - gyro.zero.beta) * DEG;
     const dz = wrapDeg(e.gamma - gyro.zero.gamma) * DEG;
-    gyro.targetX = Math.max(-0.85, Math.min(0.85, dx * 0.9));
-    gyro.targetZ = Math.max(-0.85, Math.min(0.85, -dz * 1.0));
-    gyro.webActive = true;
-    sensorStatus.textContent = 'Web HTTPS Gyro Active';
+    const s = state.gyroSens / 1.45;
+    gyro.targetX = Math.max(-0.95, Math.min(0.95, dx * 0.95 * s));
+    gyro.targetZ = Math.max(-0.95, Math.min(0.95, -dz * 1.05 * s));
+    sensorStatus.textContent = `Web Gyro (${gyro.webEvents})`;
   }
 
   let lastShakeAt = 0;
   function onWebMotion(e) {
-    if (mode !== 'gyro') return;
+    if (state.mode !== 'gyro') return;
     const acc = e.acceleration || e.accelerationIncludingGravity;
     if (!acc) return;
     const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
-    const thresh = e.acceleration ? 11.5 : 19.5;
+    const sMul = 1.40 / Math.max(0.4, state.shakeSens);
+    const thresh = (e.acceleration ? 6.0 : 16.0) * sMul;
     const now = performance.now();
-    if (mag > thresh && now - lastShakeAt > 350) {
+    if (mag > thresh && now - lastShakeAt > 300) {
       lastShakeAt = now;
-      triggerShake((acc.x || 0) * 0.25, (acc.y || 0) * 0.25);
+      triggerShake((acc.x || 0) * 0.35 * state.shakeSens, (acc.y || 0) * 0.35 * state.shakeSens);
     }
+  }
+
+  function startGenericSensorFallback() {
+    try {
+      if ('GravitySensor' in window) {
+        const gs = new window.GravitySensor({ frequency: 50 });
+        gs.addEventListener('reading', () => {
+          if (gyro.nativeActive || gyro.webEvents > 3) return;
+          const n = Math.hypot(gs.x, gs.y, gs.z) || 9.81;
+          const s = state.gyroSens / 1.45;
+          gyro.targetZ = Math.max(-0.95, Math.min(0.95, -(gs.x / n) * 1.2 * s));
+          gyro.targetX = Math.max(-0.95, Math.min(0.95, ((gs.z / n) - 0.35) * 1.2 * s));
+          sensorStatus.textContent = 'Web GravitySensor Active';
+        });
+        gs.start();
+      }
+    } catch (_) {}
   }
 
   async function initWebSensors(fromUserGesture = false) {
@@ -547,15 +731,12 @@
     if (typeof DeviceOrientationEvent.requestPermission === 'function') {
       if (!fromUserGesture) {
         btnEnableGyro.classList.remove('hidden');
-        sensorStatus.textContent = 'Tap Enable Gyro (iOS)';
+        sensorStatus.textContent = 'Tap Enable Gyro';
         return;
       }
       try {
         const res = await DeviceOrientationEvent.requestPermission();
-        if (res !== 'granted') {
-          sensorStatus.textContent = 'Gyro Permission Denied';
-          return;
-        }
+        if (res !== 'granted') { sensorStatus.textContent = 'Gyro Permission Denied'; return; }
         btnEnableGyro.classList.add('hidden');
       } catch (_) {
         sensorStatus.textContent = 'HTTPS Required for Gyro';
@@ -565,175 +746,420 @@
     window.addEventListener('deviceorientation', onWebOrientation, true);
     window.addEventListener('deviceorientationabsolute', onWebOrientation, true);
     window.addEventListener('devicemotion', onWebMotion, true);
-    if (!gyro.nativeActive) {
-      sensorStatus.textContent = window.isSecureContext ? 'Web Gyro Listening...' : 'HTTPS Needed for Web Gyro';
-    }
+    startGenericSensorFallback();
+    setTimeout(() => {
+      if (!gyro.nativeActive && gyro.webEvents === 0) {
+        sensorStatus.textContent = window.isSecureContext
+          ? '0 Sensor Events — Check Browser Motion Permission'
+          : 'HTTPS Needed for Web Gyro';
+      }
+    }, 2000);
   }
   btnEnableGyro.addEventListener('click', () => initWebSensors(true));
   initWebSensors(false);
 
-  // --- Coupled Pendulum Physics State ---
+  // --- Physics State ---
   const phys = {
-    bx: 0, bz: 0, by: 0,
-    bvx: 0, bvz: 0, bvy: 0,
-    cx: 0, cz: 0,
-    cvx: 0, cvz: 0,
-    lastChimeAt: 0
+    bx: 0, bz: 0, by: 0, bvx: 0, bvz: 0, bvy: 0,
+    cx: 0, cz: 0, cvx: 0, cvz: 0,
+    stretchY: 0, stretchV: 0, lastChimeAt: 0
   };
   const CLAPPER_RIM_LIMIT = 0.27;
 
   function triggerShake(ix = 3.2, iz = 4.6) {
-    phys.bvx += (Math.random() - 0.5) * 1.4 + ix * 0.45;
-    phys.bvz += (Math.random() > 0.5 ? 1 : -1) * iz * 0.6;
-    phys.bvy += (Math.random() - 0.5) * 2.0;
-    phys.cvx -= ix * 0.7;
-    phys.cvz -= iz * 0.85;
+    const sm = state.shakeSens;
+    phys.bvx += ((Math.random() - 0.5) * 1.4 + ix * 0.45) * sm;
+    phys.bvz += ((Math.random() > 0.5 ? 1 : -1) * iz * 0.55) * sm;
+    phys.bvy += (Math.random() - 0.5) * 2.2 * sm;
+    phys.cvx -= ix * 0.65 * sm;
+    phys.cvz -= iz * 0.80 * sm;
+    if (HANGER_DEFAULTS[state.hangerType].elastic > 0) phys.stretchV += 1.6 * sm;
     playBellChime(0.85);
     if (navigator.vibrate) navigator.vibrate(16);
   }
 
-  function setMode(nextMode) {
-    mode = nextMode;
-    tabBtns.forEach(b => b.classList.toggle('active', b.dataset.mode === nextMode));
-    manualRows.forEach(r => r.classList.toggle('hidden', nextMode !== 'tilt'));
-    if (nextMode === 'gyro') {
-      modeHint.textContent = 'Gyro Live: Tilt or shake your phone. Drag to orbit 360° & look inside.';
-    } else if (nextMode === 'inspect') {
-      modeHint.textContent = '360° Static: Zero motion. Drag to orbit everywhere & look inside the hollow rim.';
-    } else if (nextMode === 'tilt') {
-      modeHint.textContent = 'Move / Tilt: Adjust X/Z/Y sliders to inspect open rim & inner clapper.';
-    } else {
-      modeHint.textContent = 'Shake & Physics: Tap Shake Bell to test coupled rope + bell + clapper chime.';
-    }
-  }
-  tabBtns.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+  // --- Studio Tabs & Controls Wiring ---
+  const stabBtns = Array.from(document.querySelectorAll('.stab-btn'));
+  const panes = Array.from(document.querySelectorAll('.tab-pane'));
+  stabBtns.forEach(b => b.addEventListener('click', () => {
+    stabBtns.forEach(x => x.classList.toggle('active', x === b));
+    panes.forEach(p => p.classList.toggle('active', p.id === 'pane-' + b.dataset.tab));
+  }));
 
-  slScale.addEventListener('input', () => {
-    const s = Number(slScale.value) / 100;
-    bellRig.scale.setScalar(s);
-    valScale.textContent = s.toFixed(2) + 'x';
+  const mpills = Array.from(document.querySelectorAll('.mpill'));
+  function setMode(nextMode) {
+    state.mode = nextMode;
+    mpills.forEach(b => b.classList.toggle('active', b.dataset.mode === nextMode));
+    manualBox.classList.toggle('hidden', nextMode !== 'tilt');
+  }
+  mpills.forEach(b => b.addEventListener('click', () => setMode(b.dataset.mode)));
+
+  function updateAutoExportName() {
+    inpExportName.value = `${state.hangerType}_${state.material}_Bell_${APP_VERSION}`;
+  }
+  updateAutoExportName();
+
+  function applyMaterial() {
+    const p = MATERIAL_PRESETS[state.material];
+    brassMat.color.setHex(p.color);
+    darkBrassMat.color.setHex(p.dark);
+    clapperMat.color.setHex(p.clapper);
+    brassMat.metalness = state.metalness;
+    brassMat.roughness = state.roughness;
+    darkBrassMat.metalness = Math.max(0.1, state.metalness - 0.05);
+    darkBrassMat.roughness = Math.min(0.95, state.roughness + 0.1);
+    clapperMat.metalness = Math.min(1, state.metalness + 0.04);
+    clapperMat.roughness = Math.max(0.05, state.roughness - 0.04);
+  }
+
+  function applyAllStateToUI() {
+    document.getElementById('sel-material').value = state.material;
+    document.getElementById('sel-bg').value = state.backdrop;
+    wrap.className = state.backdrop === 'temple' ? 'bg-temple' : (state.backdrop === 'transparent' ? 'bg-transparent' : '');
+    document.getElementById('sl-scale').value = Math.round(state.bellScale * 100);
+    document.getElementById('val-scale').textContent = state.bellScale.toFixed(2) + 'x';
+    bellRig.scale.setScalar(state.bellScale);
+
+    document.getElementById('sl-clapper-size').value = Math.round(state.clapperScale * 100);
+    document.getElementById('val-clapper-size').textContent = state.clapperScale.toFixed(2) + 'x';
+    clapperPivot.scale.setScalar(state.clapperScale);
+
+    document.getElementById('sl-metal').value = Math.round(state.metalness * 100);
+    document.getElementById('val-metal').textContent = state.metalness.toFixed(2);
+    document.getElementById('sl-rough').value = Math.round(state.roughness * 100);
+    document.getElementById('val-rough').textContent = state.roughness.toFixed(2);
+    applyMaterial();
+
+    document.getElementById('sel-hanger').value = state.hangerType;
+    document.getElementById('sl-rope-len').value = Math.round(state.ropeLength * 100);
+    document.getElementById('val-rope-len').textContent = state.ropeLength.toFixed(2);
+    document.getElementById('sl-rope-thick').value = Math.round(state.ropeThickness * 1000);
+    document.getElementById('val-rope-thick').textContent = state.ropeThickness.toFixed(3);
+    rebuildHangerVisuals();
+
+    document.getElementById('sl-gyro-sens').value = Math.round(state.gyroSens * 100);
+    document.getElementById('val-gyro-sens').textContent = state.gyroSens.toFixed(2) + 'x';
+    document.getElementById('sl-shake-sens').value = Math.round(state.shakeSens * 100);
+    document.getElementById('val-shake-sens').textContent = state.shakeSens.toFixed(2) + 'x';
+    document.getElementById('sl-stiff').value = Math.round(state.bellStiff);
+    document.getElementById('val-stiff').textContent = String(Math.round(state.bellStiff));
+    document.getElementById('sl-damp').value = Math.round(state.bellDamp * 100);
+    document.getElementById('val-damp').textContent = state.bellDamp.toFixed(2);
+    document.getElementById('sl-clap-bounce').value = Math.round(state.clapperBounce * 100);
+    document.getElementById('val-clap-bounce').textContent = state.clapperBounce.toFixed(2);
+    document.getElementById('sl-pitch').value = Math.round(state.chimePitch * 100);
+    document.getElementById('val-pitch').textContent = state.chimePitch.toFixed(2) + 'x';
+  }
+
+  document.getElementById('sel-material').addEventListener('change', e => {
+    state.material = e.target.value;
+    const p = MATERIAL_PRESETS[state.material];
+    state.metalness = p.metal;
+    state.roughness = p.rough;
+    applyAllStateToUI();
+    updateAutoExportName();
+  });
+  document.getElementById('sel-bg').addEventListener('change', e => {
+    state.backdrop = e.target.value;
+    applyAllStateToUI();
+  });
+  document.getElementById('sel-hanger').addEventListener('change', e => {
+    state.hangerType = e.target.value;
+    applyAllStateToUI();
+    updateAutoExportName();
   });
 
-  function onSliderInput() {
-    if (mode !== 'tilt') setMode('tilt');
-    valX.textContent = slX.value + '°';
-    valZ.textContent = slZ.value + '°';
-    valY.textContent = slY.value + '°';
-  }
-  [slX, slZ, slY].forEach(s => s.addEventListener('input', onSliderInput));
+  const bindRange = (id, key, div, outId, suf = '', dec = 2, cb = null) => {
+    document.getElementById(id).addEventListener('input', e => {
+      state[key] = Number(e.target.value) / div;
+      document.getElementById(outId).textContent = state[key].toFixed(dec) + suf;
+      if (cb) cb();
+    });
+  };
+  bindRange('sl-scale', 'bellScale', 100, 'val-scale', 'x', 2, () => bellRig.scale.setScalar(state.bellScale));
+  bindRange('sl-clapper-size', 'clapperScale', 100, 'val-clapper-size', 'x', 2, () => clapperPivot.scale.setScalar(state.clapperScale));
+  bindRange('sl-metal', 'metalness', 100, 'val-metal', '', 2, applyMaterial);
+  bindRange('sl-rough', 'roughness', 100, 'val-rough', '', 2, applyMaterial);
+  bindRange('sl-rope-len', 'ropeLength', 100, 'val-rope-len', '', 2);
+  bindRange('sl-rope-thick', 'ropeThickness', 1000, 'val-rope-thick', '', 3, rebuildHangerVisuals);
+  bindRange('sl-gyro-sens', 'gyroSens', 100, 'val-gyro-sens', 'x', 2);
+  bindRange('sl-shake-sens', 'shakeSens', 100, 'val-shake-sens', 'x', 2);
+  bindRange('sl-stiff', 'bellStiff', 1, 'val-stiff', '', 0);
+  bindRange('sl-damp', 'bellDamp', 100, 'val-damp', '', 2);
+  bindRange('sl-clap-bounce', 'clapperBounce', 100, 'val-clap-bounce', '', 2);
+  bindRange('sl-pitch', 'chimePitch', 100, 'val-pitch', 'x', 2);
+
+  const slX = document.getElementById('sl-x'), slZ = document.getElementById('sl-z'), slY = document.getElementById('sl-y');
+  [slX, slZ, slY].forEach(s => s.addEventListener('input', () => {
+    if (state.mode !== 'tilt') setMode('tilt');
+    document.getElementById('val-x').textContent = slX.value + '°';
+    document.getElementById('val-z').textContent = slZ.value + '°';
+    document.getElementById('val-y').textContent = slY.value + '°';
+  }));
 
   document.getElementById('btn-shake').addEventListener('click', () => {
-    if (mode === 'inspect' || mode === 'tilt') setMode('physics');
+    if (state.mode === 'inspect' || state.mode === 'tilt') setMode('physics');
     triggerShake();
   });
   document.getElementById('btn-recenter').addEventListener('click', () => {
-    gyro.zero = null;
-    gyro.targetX = 0;
-    gyro.targetZ = 0;
-    if (window.AndroidBridge && typeof window.AndroidBridge.recenterGyro === 'function') {
-      window.AndroidBridge.recenterGyro();
-    }
+    gyro.zero = null; gyro.targetX = 0; gyro.targetZ = 0;
+    if (window.AndroidBridge && window.AndroidBridge.recenterGyro) window.AndroidBridge.recenterGyro();
   });
   document.getElementById('btn-under').addEventListener('click', () => {
-    orbit.targetTheta = 0.25;
-    orbit.targetPhi = 2.45;
-    orbit.targetRadius = 3.2;
+    orbit.targetTheta = 0.25; orbit.targetPhi = 2.45; orbit.targetRadius = 3.2;
   });
   document.getElementById('btn-reset').addEventListener('click', () => {
-    slScale.value = 100; bellRig.scale.setScalar(1.0); valScale.textContent = '1.00x';
-    slX.value = 0; slZ.value = 0; slY.value = 0; onSliderInput();
     phys.bx = phys.bz = phys.by = phys.bvx = phys.bvz = phys.bvy = 0;
-    phys.cx = phys.cz = phys.cvx = phys.cvz = 0;
-    orbit.targetTheta = 0; orbit.targetPhi = 1.48; orbit.targetRadius = 4.5;
+    phys.cx = phys.cz = phys.cvx = phys.cvz = phys.stretchY = phys.stretchV = 0;
+    orbit.targetTheta = 0; orbit.targetPhi = 1.48; orbit.targetRadius = 4.6;
     setMode('gyro');
   });
 
   btnXray.addEventListener('click', () => {
-    xrayEnabled = !xrayEnabled;
-    btnXray.classList.toggle('active', xrayEnabled);
-    brassMat.transparent = xrayEnabled;
-    brassMat.opacity = xrayEnabled ? 0.38 : 1.0;
-    brassMat.depthWrite = !xrayEnabled;
+    state.xrayEnabled = !state.xrayEnabled;
+    btnXray.classList.toggle('active', state.xrayEnabled);
+    brassMat.transparent = state.xrayEnabled;
+    brassMat.opacity = state.xrayEnabled ? 0.38 : 1.0;
+    brassMat.depthWrite = !state.xrayEnabled;
   });
   btnSound.addEventListener('click', () => {
-    soundEnabled = !soundEnabled;
-    btnSound.textContent = soundEnabled ? 'Sound: ON' : 'Sound: OFF';
+    state.soundEnabled = !state.soundEnabled;
+    btnSound.textContent = state.soundEnabled ? 'Sound: ON' : 'Sound: OFF';
   });
+  btnInfo.addEventListener('click', () => infoModal.classList.remove('hidden'));
+  document.getElementById('btn-close-info').addEventListener('click', () => infoModal.classList.add('hidden'));
   btnTogglePanel.addEventListener('click', () => {
     panel.classList.toggle('collapsed');
-    btnTogglePanel.textContent = panel.classList.contains('collapsed') ? 'Controls' : 'Hide';
+    btnTogglePanel.textContent = panel.classList.contains('collapsed') ? 'Studio' : 'Hide';
   });
 
-  // Zero-Allocation Rope Transform
+  // --- Export / Import JSON & Clean Runtime HTML ---
+  function sanitizeName(raw) {
+    return (raw || `${state.hangerType}_${state.material}_Bell_${APP_VERSION}`).replace(/[^a-zA-Z0-9._-]+/g, '_');
+  }
+
+  function downloadBlob(filename, content, mime) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  document.getElementById('btn-auto-name').addEventListener('click', updateAutoExportName);
+
+  document.getElementById('btn-export-json').addEventListener('click', () => {
+    const name = sanitizeName(inpExportName.value);
+    versionHistory.push({
+      version: APP_VERSION,
+      timestamp: new Date().toISOString(),
+      presetName: name,
+      hangerType: state.hangerType,
+      material: state.material
+    });
+    const payload = {
+      app: 'Gyro Hanging Bell Studio',
+      version: APP_VERSION,
+      createdBy: CREATOR_NAME,
+      presetName: name,
+      config: { ...state },
+      versionHistory
+    };
+    downloadBlob(`${name}.json`, JSON.stringify(payload, null, 2), 'application/json');
+  });
+
+  const fileImport = document.getElementById('file-import-json');
+  document.getElementById('btn-import-json').addEventListener('click', () => fileImport.click());
+  fileImport.addEventListener('change', async e => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const parsed = JSON.parse(await file.text());
+      if (parsed.config) Object.assign(state, parsed.config);
+      if (Array.isArray(parsed.versionHistory)) versionHistory.splice(0, versionHistory.length, ...parsed.versionHistory);
+      if (parsed.presetName) inpExportName.value = parsed.presetName;
+      applyAllStateToUI();
+    } catch (_) {}
+    fileImport.value = '';
+  });
+
+  function buildCleanRuntimeHTML(exportName) {
+    const cfg = JSON.stringify({
+      material: state.material, backdrop: state.backdrop,
+      bellScale: state.bellScale, clapperScale: state.clapperScale,
+      metalness: state.metalness, roughness: state.roughness,
+      hangerType: state.hangerType, ropeLength: state.ropeLength, ropeThickness: state.ropeThickness,
+      gyroSens: state.gyroSens, shakeSens: state.shakeSens,
+      bellStiff: state.bellStiff, bellDamp: state.bellDamp,
+      clapperBounce: state.clapperBounce, chimePitch: state.chimePitch
+    });
+    return `<!DOCTYPE html>
+<html lang="ta">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#070709">
+<title>${exportName} — ${APP_VERSION}</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"><\/script>
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#070709;color:#f3efe6;font-family:system-ui,"Noto Sans Tamil",sans-serif;user-select:none}
+#wrap{position:fixed;inset:0;touch-action:none;background:radial-gradient(circle at 50% 42%,#191510 0%,#09080a 52%,#030304 100%)}
+#wrap.bg-temple{background:radial-gradient(circle at 50% 38%,#38210d 0%,#1b0f06 52%,#090402 100%)}
+#wrap.bg-transparent{background:transparent}
+.top-bar{position:fixed;top:max(12px,env(safe-area-inset-top));right:12px;display:flex;gap:6px;z-index:10}
+.btn{background:rgba(16,15,20,.82);border:1px solid rgba(216,163,58,.35);color:#e7be67;border-radius:10px;padding:7px 11px;font-size:11.5px;font-weight:600;cursor:pointer;text-decoration:none}
+.hidden{display:none!important}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px}
+.card{width:min(340px,100%);background:#141318;border:1px solid rgba(216,163,58,.35);border-radius:14px;padding:16px}
+.card h3{margin:0 0 8px;color:#e7be67;font-size:15px}.card p{margin:4px 0;font-size:12px}
+</style>
+</head>
+<body>
+<div id="wrap"></div>
+<div class="top-bar">
+  <a class="btn hidden" id="dl-apk" href="#" target="_blank" rel="noopener">APK</a>
+  <button class="btn hidden" id="en-gyro" type="button">Enable Gyro</button>
+  <button class="btn" id="recenter" type="button">Recenter</button>
+  <button class="btn" id="snd" type="button">Sound: ON</button>
+  <button class="btn" id="info-btn" type="button">i</button>
+</div>
+<div class="modal hidden" id="info-modal">
+  <div class="card">
+    <h3>${exportName}</h3>
+    <p><strong>Version:</strong> ${APP_VERSION}</p>
+    <p><strong>Created by:</strong> ${CREATOR_NAME}</p>
+    <button class="btn" id="close-info" type="button" style="width:100%;margin-top:10px">Close</button>
+  </div>
+</div>
+<script>
+(()=>{
+const CFG=${cfg};
+const MATS={brass:{c:0xd9a441,d:0x9c6e24,p:0xe6bf6e},bronze:{c:0x8c5a2b,d:0x523215,p:0xb57d43},silver:{c:0xd8dde6,d:0x8992a1,p:0xf0f3f8},copper:{c:0xc86b42,d:0x7d3b20,p:0xe28d64},mattegold:{c:0xd4af37,d:0x8f711b,p:0xe8c75e}}[CFG.material]||{c:0xd9a441,d:0x9c6e24,p:0xe6bf6e};
+const HNG={twisted:{s:1,d:1,f:.55,e:0,t:.35,c:0xb08b49,r:.72,m:.25},rod:{s:1.6,d:1.25,f:.15,e:0,t:0,c:0x8f949e,r:.25,m:.88},chain:{s:.8,d:.85,f:.72,e:0,t:.55,c:0xc2c6cf,r:.22,m:.92},elastic:{s:.9,d:.7,f:.62,e:1,t:.2,c:0x2f2f38,r:.82,m:.08}}[CFG.hangerType];
+const wrap=document.getElementById('wrap');
+if(CFG.backdrop==='temple')wrap.className='bg-temple';else if(CFG.backdrop==='transparent')wrap.className='bg-transparent';
+const dl=document.getElementById('dl-apk');
+if(location.hostname.endsWith('.github.io')){const o=location.hostname.replace('.github.io',''),r=(location.pathname.split('/').filter(Boolean)[0])||'Gyro_Hanging_Bell';dl.href='https://github.com/'+o+'/'+r+'/releases/latest';dl.classList.remove('hidden');}
+let sound=true,actx=null;
+function chime(str=.7){if(!sound)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!actx)actx=new AC();if(actx.state==='suspended')actx.resume();const t=actx.currentTime,g0=Math.min(1,Math.max(.15,str))*.22,pm=CFG.chimePitch;[[587.33,2.1,.45],[1174.66,1.6,.3],[1479.98,1.3,.22],[2349.32,.85,.14]].forEach(([f,d,a])=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.setValueAtTime(f*pm,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(g0*a,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g);g.connect(actx.destination);o.start(t);o.stop(t+d+.05);});}catch(_){}}
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(42,innerWidth/innerHeight,.1,100),ren=new THREE.WebGLRenderer({antialias:true,alpha:true});
+ren.setPixelRatio(Math.min(devicePixelRatio||1,1.75));ren.setSize(innerWidth,innerHeight);ren.outputEncoding=THREE.sRGBEncoding;ren.toneMapping=THREE.ACESFilmicToneMapping;wrap.appendChild(ren.domElement);
+scene.add(new THREE.AmbientLight(0xffe7ba,.5));const kl=new THREE.DirectionalLight(0xfff1cf,2);kl.position.set(3.5,5.5,4.5);scene.add(kl);
+const rl=new THREE.DirectionalLight(0xffb85c,1.2);rl.position.set(-4,2,-3.5);scene.add(rl);
+const bm=new THREE.MeshStandardMaterial({color:MATS.c,metalness:CFG.metalness,roughness:CFG.rough,side:THREE.DoubleSide});
+const dm=new THREE.MeshStandardMaterial({color:MATS.d,metalness:CFG.metalness,roughness:CFG.rough+.1});
+const cm=new THREE.MeshStandardMaterial({color:MATS.p,metalness:Math.min(1,CFG.metalness+.04),roughness:Math.max(.05,CFG.rough-.04)});
+const hm=new THREE.MeshStandardMaterial({color:HNG.c,metalness:HNG.m,roughness:HNG.r});
+const rig=new THREE.Group();rig.position.set(0,.25,0);rig.scale.setScalar(CFG.bellScale);scene.add(rig);
+const ay=2.25;rig.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.16,.22,.14,20),dm),{position:new THREE.Vector3(0,ay,0)}));
+const hg=new THREE.Group();rig.add(hg);hg.add(new THREE.Mesh(new THREE.CylinderGeometry(CFG.ropeThickness,CFG.ropeThickness,1,12),hm));
+const sg=new THREE.Group();rig.add(sg);
+sg.add(Object.assign(new THREE.Mesh(new THREE.TorusGeometry(.14,.032,12,28),cm),{position:new THREE.Vector3(0,-.02,0)}));
+const cr=new THREE.Mesh(new THREE.TorusGeometry(.11,.028,10,22),dm);cr.rotation.y=Math.PI/2;cr.position.y=-.14;sg.add(cr);
+sg.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.16,.24,.12,24),dm),{position:new THREE.Vector3(0,-.22,0)}));
+const pts=[[0.01,-0.24],[0.24,-0.26],[0.38,-0.34],[0.45,-0.52],[0.50,-0.78],[0.58,-1.04],[0.72,-1.24],[0.84,-1.36],[0.88,-1.42],[0.85,-1.46],[0.77,-1.45],[0.72,-1.36],[0.60,-1.18],[0.49,-0.96],[0.42,-0.72],[0.36,-0.48],[0.26,-0.36],[0.01,-0.33]].map(([x,y])=>new THREE.Vector2(x,y));
+const bg=new THREE.LatheGeometry(pts,32);bg.computeVertexNormals();sg.add(new THREE.Mesh(bg,bm));
+const cp=new THREE.Group();cp.position.set(0,-.36,0);cp.scale.setScalar(CFG.clapperScale);sg.add(cp);
+cp.add(Object.assign(new THREE.Mesh(new THREE.CylinderGeometry(.022,.03,.92,12),cm),{position:new THREE.Vector3(0,-.48,0)}));
+cp.add(Object.assign(new THREE.Mesh(new THREE.SphereGeometry(.115,16,14),cm),{position:new THREE.Vector3(0,-.96,0)}));
+cam.position.set(0,.4,4.6);cam.lookAt(0,.25,0);
+const gy={tx:0,tz:0,nat:false,z:null},ph={bx:0,bz:0,by:0,bvx:0,bvz:0,bvy:0,cx:0,cz:0,cvx:0,cvz:0,sy:0,sv:0,lc:0};
+function shake(ix=3,iz=4.2){const s=CFG.shakeSens;ph.bvx+=((Math.random()-.5)*1.4+ix*.45)*s;ph.bvz+=((Math.random()>.5?1:-1)*iz*.55)*s;ph.cvx-=ix*.65*s;ph.cvz-=iz*.8*s;if(HNG.e>0)ph.sv+=1.6*s;chime(.85);if(navigator.vibrate)navigator.vibrate(16);}
+ren.domElement.addEventListener('pointerdown',()=>shake());
+window.__setGyroTilt=(ty,tx)=>{gy.nat=true;gy.tz=Math.max(-.95,Math.min(.95,-ty*CFG.gyroSens));gy.tx=Math.max(-.95,Math.min(.95,tx*CFG.gyroSens));};
+const wrapD=a=>((a+540)%360)-180;
+function onOri(e){if(gy.nat||e.beta==null||e.gamma==null)return;if(!gy.z)gy.z={b:e.beta,g:e.gamma};const s=CFG.gyroSens/1.45;gy.tx=Math.max(-.95,Math.min(.95,wrapD(e.beta-gy.z.b)*Math.PI/180*.95*s));gy.tz=Math.max(-.95,Math.min(.95,-wrapD(e.gamma-gy.z.g)*Math.PI/180*1.05*s));}
+let ls=0;function onMot(e){const a=e.acceleration||e.accelerationIncludingGravity;if(!a)return;const m=Math.hypot(a.x||0,a.y||0,a.z||0),th=(e.acceleration?6:16)*(1.4/Math.max(.4,CFG.shakeSens)),n=performance.now();if(m>th&&n-ls>300){ls=n;shake((a.x||0)*.35,(a.y||0)*.35);}}
+const eg=document.getElementById('en-gyro');
+async function initG(g=false){if(typeof DeviceOrientationEvent==='undefined')return;if(typeof DeviceOrientationEvent.requestPermission==='function'){if(!g){eg.classList.remove('hidden');return;}const r=await DeviceOrientationEvent.requestPermission();if(r==='granted')eg.classList.add('hidden');}window.addEventListener('deviceorientation',onOri,true);window.addEventListener('deviceorientationabsolute',onOri,true);window.addEventListener('devicemotion',onMot,true);}
+eg.addEventListener('click',()=>initG(true));initG(false);
+document.getElementById('recenter').addEventListener('click',()=>{gy.z=null;gy.tx=0;gy.tz=0;if(window.AndroidBridge&&window.AndroidBridge.recenterGyro)window.AndroidBridge.recenterGyro();});
+document.getElementById('snd').addEventListener('click',e=>{sound=!sound;e.target.textContent=sound?'Sound: ON':'Sound: OFF';});
+document.getElementById('info-btn').addEventListener('click',()=>document.getElementById('info-modal').classList.remove('hidden'));
+document.getElementById('close-info').addEventListener('click',()=>document.getElementById('info-modal').classList.add('hidden'));
+const av=new THREE.Vector3(0,ay,0),rd=new THREE.Vector3(),ua=new THREE.Vector3(0,1,0),mv=new THREE.Vector3();
+let pt=performance.now();
+function loop(now){requestAnimationFrame(loop);const dt=Math.min(.033,(now-pt)/1000);pt=now;
+const kb=CFG.bellStiff*HNG.s,db=CFG.bellDamp*HNG.d,ax=-kb*(ph.bx-gy.tx),az=-kb*(ph.bz-gy.tz);
+ph.bvx+=(ax-db*ph.bvx)*dt;ph.bvz+=(az-db*ph.bvz)*dt;ph.bx+=ph.bvx*dt;ph.bz+=ph.bvz*dt;
+if(HNG.e>0){ph.sv+=(-32*ph.sy-2.4*ph.sv)*dt;ph.sy+=ph.sv*dt;}else{ph.sy=0;}
+ph.cvx+=(-22*(ph.cx+gy.tx*.35)-1.15*ph.cvx-ax*.85)*dt;ph.cvz+=(-22*(ph.cz+gy.tz*.35)-1.15*ph.cvz-az*.85)*dt;ph.cx+=ph.cvx*dt;ph.cz+=ph.cvz*dt;
+const mg=Math.hypot(ph.cx,ph.cz);if(mg>.27){const nx=ph.cx/mg,nz=ph.cz/mg;ph.cx=nx*.27;ph.cz=nz*.27;const vn=ph.cvx*nx+ph.cvz*nz;if(vn>0){ph.cvx-=CFG.clapperBounce*vn*nx;ph.cvz-=CFG.clapperBounce*vn*nz;if(vn>.75&&now-ph.lc>140){ph.lc=now;chime(Math.min(1,vn/4));}}}
+const el=Math.max(.35,CFG.ropeLength+ph.sy);sg.position.set(-el*Math.sin(ph.bz)*HNG.f,ay-el*Math.cos(Math.min(1.1,Math.hypot(ph.bx,ph.bz)*HNG.f)),el*Math.sin(ph.bx)*HNG.f);
+sg.rotation.set(ph.bx,ph.by,ph.bz);cp.rotation.set(ph.cx,0,ph.cz);
+rd.copy(sg.position).sub(av);const ln=Math.max(.05,rd.length());mv.copy(av).addScaledVector(rd,.5);hg.position.copy(mv);hg.scale.set(1,ln,1);hg.quaternion.setFromUnitVectors(ua,rd.normalize());
+ren.render(scene,cam);}requestAnimationFrame(loop);
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();ren.setSize(innerWidth,innerHeight);});
+})();
+<\/script>
+</body>
+</html>`;
+  }
+
+  document.getElementById('btn-export-html').addEventListener('click', () => {
+    const name = sanitizeName(inpExportName.value);
+    downloadBlob(`${name}.html`, buildCleanRuntimeHTML(name), 'text/html');
+  });
+
+  // --- Zero-Alloc Hanger Transform & Animation Loop ---
   const anchorVec = new THREE.Vector3(0, anchorLocalY, 0);
   const ropeDir = new THREE.Vector3();
   const upAxis = new THREE.Vector3(0, 1, 0);
   const midVec = new THREE.Vector3();
-
-  function updateConnectedRopeZeroAlloc() {
-    ropeDir.copy(swingGroup.position).sub(anchorVec);
-    const len = Math.max(0.05, ropeDir.length());
-    midVec.copy(anchorVec).addScaledVector(ropeDir, 0.5);
-    ropeMesh.position.copy(midVec);
-    ropeMesh.scale.set(1, len, 1);
-    ropeMesh.quaternion.setFromUnitVectors(upAxis, ropeDir.normalize());
-  }
 
   let prevTime = performance.now();
   function animate(now) {
     requestAnimationFrame(animate);
     const dt = Math.min(0.033, (now - prevTime) / 1000);
     prevTime = now;
+    const hd = HANGER_DEFAULTS[state.hangerType];
 
-    if (mode === 'inspect') {
-      phys.bx += (0 - phys.bx) * 0.2;
-      phys.bz += (0 - phys.bz) * 0.2;
-      phys.by += (0 - phys.by) * 0.2;
-      phys.cx += (0 - phys.cx) * 0.2;
-      phys.cz += (0 - phys.cz) * 0.2;
-    } else if (mode === 'tilt') {
-      const tx = Number(slX.value) * DEG;
-      const tz = Number(slZ.value) * DEG;
-      const ty = Number(slY.value) * DEG;
-      phys.bx += (tx - phys.bx) * 0.18;
-      phys.bz += (tz - phys.bz) * 0.18;
-      phys.by += (ty - phys.by) * 0.18;
-      const targetCx = Math.max(-CLAPPER_RIM_LIMIT, Math.min(CLAPPER_RIM_LIMIT, -phys.bx * 0.55));
-      const targetCz = Math.max(-CLAPPER_RIM_LIMIT, Math.min(CLAPPER_RIM_LIMIT, -phys.bz * 0.55));
-      phys.cx += (targetCx - phys.cx) * 0.14;
-      phys.cz += (targetCz - phys.cz) * 0.14;
+    if (state.mode === 'inspect') {
+      phys.bx += (0 - phys.bx) * 0.2; phys.bz += (0 - phys.bz) * 0.2; phys.by += (0 - phys.by) * 0.2;
+      phys.cx += (0 - phys.cx) * 0.2; phys.cz += (0 - phys.cz) * 0.2; phys.stretchY = 0;
+    } else if (state.mode === 'tilt') {
+      const tx = Number(slX.value) * DEG, tz = Number(slZ.value) * DEG, ty = Number(slY.value) * DEG;
+      phys.bx += (tx - phys.bx) * 0.18; phys.bz += (tz - phys.bz) * 0.18; phys.by += (ty - phys.by) * 0.18;
+      phys.cx += (Math.max(-CLAPPER_RIM_LIMIT, Math.min(CLAPPER_RIM_LIMIT, -phys.bx * 0.55)) - phys.cx) * 0.14;
+      phys.cz += (Math.max(-CLAPPER_RIM_LIMIT, Math.min(CLAPPER_RIM_LIMIT, -phys.bz * 0.55)) - phys.cz) * 0.14;
+      phys.stretchY = 0;
     } else {
-      // Coupled Pendulum Physics (target equilibrium = gyro tilt in 'gyro' mode, 0 in 'physics' mode)
-      const eqX = mode === 'gyro' ? gyro.targetX : 0;
-      const eqZ = mode === 'gyro' ? gyro.targetZ : 0;
-      const kBell = 16.0, dBell = 1.65;
+      const eqX = state.mode === 'gyro' ? gyro.targetX : 0;
+      const eqZ = state.mode === 'gyro' ? gyro.targetZ : 0;
+      const kBell = state.bellStiff * hd.stiffMul;
+      const dBell = state.bellDamp * hd.dampMul;
       const accX = -kBell * (phys.bx - eqX);
       const accZ = -kBell * (phys.bz - eqZ);
 
       phys.bvx += (accX - dBell * phys.bvx) * dt;
       phys.bvz += (accZ - dBell * phys.bvz) * dt;
       phys.bvy += (-4.0 * phys.by - 1.4 * phys.bvy) * dt;
+      phys.bx += phys.bvx * dt; phys.bz += phys.bvz * dt; phys.by += phys.bvy * dt;
 
-      phys.bx += phys.bvx * dt;
-      phys.bz += phys.bvz * dt;
-      phys.by += phys.bvy * dt;
+      if (hd.elastic > 0) {
+        phys.stretchV += (-32.0 * phys.stretchY - 2.4 * phys.stretchV) * dt;
+        phys.stretchY += phys.stretchV * dt;
+      } else {
+        phys.stretchY = 0;
+      }
 
-      const kClap = 22.0, dClap = 1.15;
-      phys.cvx += (-kClap * (phys.cx + eqX * 0.35) - dClap * phys.cvx - accX * 0.85) * dt;
-      phys.cvz += (-kClap * (phys.cz + eqZ * 0.35) - dClap * phys.cvz - accZ * 0.85) * dt;
-      phys.cx += phys.cvx * dt;
-      phys.cz += phys.cvz * dt;
+      phys.cvx += (-22.0 * (phys.cx + eqX * 0.35) - 1.15 * phys.cvx - accX * 0.85) * dt;
+      phys.cvz += (-22.0 * (phys.cz + eqZ * 0.35) - 1.15 * phys.cvz - accZ * 0.85) * dt;
+      phys.cx += phys.cvx * dt; phys.cz += phys.cvz * dt;
 
       const mag = Math.hypot(phys.cx, phys.cz);
       if (mag > CLAPPER_RIM_LIMIT) {
-        const nx = phys.cx / mag;
-        const nz = phys.cz / mag;
-        phys.cx = nx * CLAPPER_RIM_LIMIT;
-        phys.cz = nz * CLAPPER_RIM_LIMIT;
+        const nx = phys.cx / mag, nz = phys.cz / mag;
+        phys.cx = nx * CLAPPER_RIM_LIMIT; phys.cz = nz * CLAPPER_RIM_LIMIT;
         const vDotN = phys.cvx * nx + phys.cvz * nz;
         if (vDotN > 0) {
-          phys.cvx -= 1.55 * vDotN * nx;
-          phys.cvz -= 1.55 * vDotN * nz;
+          phys.cvx -= state.clapperBounce * vDotN * nx;
+          phys.cvz -= state.clapperBounce * vDotN * nz;
           if (vDotN > 0.75 && now - phys.lastChimeAt > 140) {
             phys.lastChimeAt = now;
             playBellChime(Math.min(1, vDotN / 4.0));
@@ -742,22 +1168,25 @@
       }
     }
 
-    const sinX = Math.sin(phys.bx);
-    const sinZ = Math.sin(phys.bz);
+    const effLen = Math.max(0.35, state.ropeLength + phys.stretchY);
     swingGroup.position.set(
-      -ropeLength * sinZ * 0.55,
-      anchorLocalY - ropeLength * Math.cos(Math.min(1.1, Math.hypot(phys.bx, phys.bz) * 0.55)),
-      ropeLength * sinX * 0.55
+      -effLen * Math.sin(phys.bz) * hd.flex,
+      anchorLocalY - effLen * Math.cos(Math.min(1.1, Math.hypot(phys.bx, phys.bz) * hd.flex)),
+      effLen * Math.sin(phys.bx) * hd.flex
     );
-    swingGroup.rotation.set(phys.bx, phys.by, phys.bz);
+    swingGroup.rotation.set(phys.bx, phys.by + phys.bz * hd.twist, phys.bz);
     clapperPivot.rotation.set(phys.cx, 0, phys.cz);
 
-    updateConnectedRopeZeroAlloc();
-    updateCamera();
+    ropeDir.copy(swingGroup.position).sub(anchorVec);
+    const len = Math.max(0.05, ropeDir.length());
+    midVec.copy(anchorVec).addScaledVector(ropeDir, 0.5);
+    hangerGroup.position.copy(midVec);
+    hangerGroup.scale.set(1, len, 1);
+    hangerGroup.quaternion.setFromUnitVectors(upAxis, ropeDir.normalize());
 
+    updateCamera();
     telBell.textContent = `Bell: X ${(phys.bx / DEG).toFixed(1)}° · Z ${(phys.bz / DEG).toFixed(1)}°`;
     telClap.textContent = `Clapper: X ${(phys.cx / DEG).toFixed(1)}° · Z ${(phys.cz / DEG).toFixed(1)}°`;
-
     renderer.render(scene, camera);
   }
   requestAnimationFrame(animate);
